@@ -1,377 +1,792 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ХаньЮй · ЗР501 — Тренажёр НПККЯ (Уроки 1–20)</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
-            zh: ['"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', '"Hiragino Sans GB"', 'sans-serif']
-          },
           colors: {
+            paper: '#F8F6F1',
+            ink: '#1E2430',
             indigoDeep: '#1E2A4A',
             indigoSoft: '#2E3F6B',
-            sealRed: '#B53838',
-            sealRedHover: '#9A2B2B',
-            paper: '#F8F9FB',
-            ink: '#1A202C'
+            sealRed: '#C83E37',
+            sealRedHover: '#A8322C',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            zh: ['"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
           }
         }
       }
     };
   </script>
   <style>
-    body {
-      background-color: #F4F6F9;
-      color: #1A202C;
-      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    }
-    .font-zh {
-      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
-    }
     .perspective { perspective: 1000px; }
-    .flip-inner {
-      position: relative;
-      width: 100%;
-      height: 100%;
+    .flashcard-inner {
       transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
       transform-style: preserve-3d;
     }
-    .flip-inner.is-flipped { transform: rotateY(180deg); }
-    .flip-face {
-      position: absolute;
-      inset: 0;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-    }
-    .flip-back { transform: rotateY(180deg); }
-    .seal-badge {
-      border: 1.5px solid #B53838;
-      color: #B53838;
-      background: rgba(181, 56, 56, 0.06);
-      font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    /* Аккуратный тонкий скроллбар для ПК */
-    .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
-    .custom-scrollbar::-webkit-scrollbar { height: 5px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #CBD5E1; border-radius: 9999px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #94A3B8; }
-    /* Сетка прописей 田字格 */
-    .tian-zi-ge {
-      background-color: #fff;
+    .flashcard-inner.is-flipped { transform: rotateY(180deg); }
+    .flashcard-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .flashcard-back { transform: rotateY(180deg); }
+    .tian-grid {
       background-image:
-        linear-gradient(to right, transparent 49.5%, rgba(181, 56, 56, 0.28) 49.5%, rgba(181, 56, 56, 0.28) 50.5%, transparent 50.5%),
-        linear-gradient(to bottom, transparent 49.5%, rgba(181, 56, 56, 0.28) 49.5%, rgba(181, 56, 56, 0.28) 50.5%, transparent 50.5%),
-        linear-gradient(to top right, transparent 49.7%, rgba(181, 56, 56, 0.12) 49.7%, rgba(181, 56, 56, 0.12) 50.3%, transparent 50.3%),
-        linear-gradient(to bottom right, transparent 49.7%, rgba(181, 56, 56, 0.12) 49.7%, rgba(181, 56, 56, 0.12) 50.3%, transparent 50.3%);
+        linear-gradient(to right, rgba(200, 62, 55, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(200, 62, 55, 0.22) 1px, transparent 1px);
+      background-size: 50% 50%;
+    }
+    .lessons-scroll::-webkit-scrollbar { height: 6px; }
+    .lessons-scroll::-webkit-scrollbar-track { background: transparent; }
+    .lessons-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    @media (max-width: 639px) {
+      .lessons-scroll::-webkit-scrollbar { display: none; }
+      .lessons-scroll { -ms-overflow-style: none; scrollbar-width: none; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col overflow-x-hidden">
+<body class="bg-paper text-ink min-h-screen antialiased">
+  <!-- Тост-уведомления -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-indigoDeep text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg"></div>
 
-  <!-- Верхняя панель навигации -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <!-- Логотип -->
+  <!-- Шапка -->
+  <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-5xl mx-auto px-4 py-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl seal-badge flex items-center justify-center font-bold text-lg select-none shrink-0" title="ХаньЮй · ЗР501">
-            汉
-          </div>
+          <div class="w-10 h-10 rounded-xl bg-sealRed text-white flex items-center justify-center font-zh font-bold text-lg shadow-sm shrink-0">汉</div>
           <div class="min-w-0">
-            <h1 class="text-lg sm:text-xl font-bold text-indigoDeep leading-tight truncate">
-              ХаньЮй · ЗР501
-            </h1>
-            <p class="text-xs text-slate-500 truncate">Тренажёр НПККЯ (Тома 1–2 · Уроки 1–20)</p>
+            <h1 class="text-base sm:text-lg font-extrabold text-indigoDeep leading-tight truncate">ХаньЮй · ЗР501</h1>
+            <p class="text-[11px] sm:text-xs text-slate-500 truncate">Тренажёр НПККЯ · Уроки 1–20</p>
           </div>
         </div>
 
-        <!-- Индикатор прогресса -->
-        <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 self-start md:self-auto shrink-0">
-          <div class="text-xs text-slate-600 leading-snug">
-            <div>Слов выучено: <span id="stat-words" class="font-bold text-indigoDeep">0</span> / <span id="stat-words-total">0</span></div>
-            <div>Заданий решено: <span id="stat-tasks" class="font-bold text-sealRed">0</span> / <span id="stat-tasks-total">0</span></div>
+        <div class="flex items-center gap-3 sm:gap-4">
+          <div class="text-right">
+            <div class="text-[11px] text-slate-500">
+              Слов: <b id="stat-words" class="text-indigoDeep">0</b>/<span id="stat-words-total">0</span>
+              <span class="mx-1.5 text-slate-300">|</span>
+              Заданий: <b id="stat-tasks" class="text-indigoDeep">0</b>/<span id="stat-tasks-total">0</span>
+            </div>
+            <div class="w-36 sm:w-44 h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1 ml-auto">
+              <div id="stat-progress-bar" class="h-full bg-sealRed transition-all duration-300" style="width: 0%"></div>
+            </div>
           </div>
-          <div class="w-16 sm:w-24 h-2 bg-slate-200 rounded-full overflow-hidden">
-            <div id="stat-progress-bar" class="h-full bg-indigoDeep transition-all duration-300" style="width: 0%;"></div>
-          </div>
-          <button id="btn-reset-progress" class="text-[11px] text-slate-400 hover:text-sealRed transition-colors px-1.5 py-1 rounded" title="Сбросить прогресс">
-            Сброс
-          </button>
+          <button id="btn-reset-progress" title="Сбросить прогресс" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium shrink-0">Сброс</button>
         </div>
       </div>
 
-      <!-- Переключатель дней / блоков уроков -->
-      <div class="mt-3 flex items-center gap-1.5">
-        <button id="btn-lessons-left" type="button" class="hidden sm:flex shrink-0 w-8 h-10 items-center justify-center rounded-xl bg-white border border-slate-200 hover:border-indigoDeep/40 hover:bg-slate-50 text-slate-600 transition-colors" title="Прокрутить уроки влево">
-          ‹
-        </button>
-        <div class="flex-1 flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1.5 scroll-smooth" id="day-selector"></div>
-        <button id="btn-lessons-right" type="button" class="hidden sm:flex shrink-0 w-8 h-10 items-center justify-center rounded-xl bg-white border border-slate-200 hover:border-indigoDeep/40 hover:bg-slate-50 text-slate-600 transition-colors" title="Прокрутить уроки вправо">
-          ›
-        </button>
+      <!-- Лента выбора уроков -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-lessons-left" aria-label="Прокрутить влево" class="hidden sm:flex shrink-0 w-8 h-10 items-center justify-center rounded-xl bg-white border border-slate-200 hover:border-indigoDeep text-slate-600 text-lg font-bold transition-colors">‹</button>
+        <div id="day-selector" class="lessons-scroll flex-1 flex items-center gap-2 overflow-x-auto pb-1 scroll-smooth"></div>
+        <button id="btn-lessons-right" aria-label="Прокрутить вправо" class="hidden sm:flex shrink-0 w-8 h-10 items-center justify-center rounded-xl bg-white border border-slate-200 hover:border-indigoDeep text-slate-600 text-lg font-bold transition-colors">›</button>
       </div>
 
       <!-- Основные вкладки -->
-      <nav class="mt-2.5 flex gap-2 border-t border-slate-100 pt-2.5 overflow-x-auto no-scrollbar">
-        <button data-tab="vocab" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">
-          1. Карточки и квиз
-        </button>
-        <button data-tab="writing" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">
-          2. Прописи и ввод
-        </button>
-        <button data-tab="grammar" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">
-          3. Грамматика
-        </button>
-        <button data-tab="reading" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">
-          4. Чтение
-        </button>
+      <nav class="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <button data-tab="vocab" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Иероглифы и слова</button>
+        <button data-tab="writing" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Прописи и диктант</button>
+        <button data-tab="grammar" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Грамматика</button>
+        <button data-tab="reading" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Чтение</button>
       </nav>
     </div>
   </header>
 
-  <!-- Основной контент -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
-    <!-- Уведомление (вместо alert) -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-indigoDeep text-white text-sm px-4 py-2.5 rounded-xl shadow-lg"></div>
-
-    <!-- ВКЛАДКА 1: Карточки и квиз -->
-    <section id="tab-vocab" class="space-y-6">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="submode-cards" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigoDeep text-white transition-colors">
-            Карточки (Flip)
-          </button>
-          <button id="submode-quiz" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
-            Квиз
-          </button>
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+    <!-- ВКЛАДКА 1: ЛЕКСИКА И КАРТОЧКИ -->
+    <section id="tab-vocab" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center gap-2">
+          <button id="submode-cards" class="px-4 py-2 rounded-xl text-sm font-semibold transition-colors">Карточки</button>
+          <button id="submode-quiz" class="px-4 py-2 rounded-xl text-sm font-semibold transition-colors">Квиз</button>
         </div>
-        <div class="flex flex-wrap items-center gap-3 text-sm">
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-slate-600">
-            <input type="checkbox" id="toggle-card-pinyin" class="w-4 h-4 accent-indigoDeep rounded">
-            <span>Пиньинь на лицевой</span>
-          </label>
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-slate-600">
-            <input type="checkbox" id="toggle-only-review" class="w-4 h-4 accent-sealRed rounded">
-            <span>Только «Повторить»</span>
-          </label>
-          <span class="text-xs font-medium bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full" id="vocab-count-badge">0 слов</span>
-        </div>
+        <span id="vocab-count-badge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-3 py-1 rounded-full">0 слов</span>
       </div>
 
-      <!-- Карточки -->
-      <div id="vocab-cards-view" class="max-w-xl mx-auto space-y-5">
-        <div class="flex items-center justify-between text-xs text-slate-500 px-1">
-          <span id="card-index-label">Карточка 1 из 1</span>
-          <span id="card-status-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">Новое слово</span>
-        </div>
-
-        <div class="perspective h-80 sm:h-96 cursor-pointer" id="flashcard-container" title="Нажмите, чтобы перевернуть">
-          <div class="flip-inner" id="flashcard-inner">
-            <div class="flip-face bg-white rounded-3xl border-2 border-slate-200 shadow-sm flex flex-col items-center justify-center p-6 text-center hover:border-indigoDeep/40 transition-colors">
-              <div class="absolute top-4 left-5 text-xs font-semibold text-slate-400" id="card-lesson-front">Урок 1</div>
-              <button type="button" id="btn-speak-front" class="absolute top-3.5 right-4 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigoDeep hover:text-white text-slate-700 text-xs font-medium transition-colors flex items-center gap-1.5">
-                🔊 Озвучить
-              </button>
-              <div id="card-hanzi" class="font-zh text-5xl sm:text-6xl font-bold text-indigoDeep tracking-wide mb-3 break-words max-w-full">你好</div>
-              <div id="card-pinyin-front" class="text-xl text-sealRed font-medium hidden">nǐ hǎo</div>
-              <div class="absolute bottom-4 text-xs text-slate-400">Нажмите на карточку, чтобы перевернуть</div>
-            </div>
-
-            <div class="flip-face flip-back bg-white rounded-3xl border-2 border-indigoDeep shadow-md flex flex-col justify-between p-6 text-center">
-              <div class="flex items-center justify-between text-xs text-slate-400">
-                <span id="card-lesson-back">Урок 1</span>
-                <button type="button" id="btn-speak-back" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigoDeep hover:text-white text-slate-700 text-xs font-medium transition-colors">
-                  🔊 Озвучить
-                </button>
-              </div>
-              <div class="my-auto space-y-2.5 overflow-y-auto max-h-60 px-1">
-                <div id="card-hanzi-back" class="font-zh text-3xl sm:text-4xl font-bold text-indigoDeep">你好</div>
-                <div id="card-pinyin-back" class="text-xl sm:text-2xl font-semibold text-sealRed">nǐ hǎo</div>
-                <div id="card-ru-back" class="text-lg sm:text-xl font-semibold text-ink">привет</div>
-                <div id="card-comp-back" class="text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-2 inline-block"></div>
-                <div id="card-example-back" class="pt-2 border-t border-slate-100 text-sm text-slate-700">
-                  <div class="font-zh text-base text-indigoDeep" id="card-ex-zh"></div>
-                  <div class="text-xs text-slate-500 mt-0.5" id="card-ex-ru"></div>
-                </div>
-              </div>
-              <div class="text-[11px] text-slate-400">Нажмите ещё раз, чтобы вернуть</div>
-            </div>
+      <!-- Подрежим: Флип-карточки -->
+      <div id="vocab-cards-view" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <div class="flex items-center gap-2">
+            <span id="card-index-label" class="font-medium">Карточка 1 из 1</span>
+            <span id="card-status-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium text-xs">Новое слово</span>
           </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <button id="btn-prev-card" class="px-4 py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors">← Назад</button>
-          <button id="btn-mark-review" class="px-4 py-3 rounded-xl bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 text-sm font-semibold transition-colors">Повторить</button>
-          <button id="btn-mark-known" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors">✓ Знаю</button>
-          <button id="btn-next-card" class="px-4 py-3 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-medium transition-colors">Далее →</button>
-        </div>
-      </div>
-
-      <!-- Квиз -->
-      <div id="vocab-quiz-view" class="hidden max-w-xl mx-auto space-y-5">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center space-y-5">
-          <div class="flex items-center justify-between text-xs text-slate-500">
-            <span class="bg-slate-100 px-2.5 py-1 rounded-full font-medium">Серия: <b id="quiz-streak" class="text-sealRed">0</b></span>
-            <button id="btn-quiz-toggle-dir" class="text-indigoDeep hover:underline font-medium">Режим: Иероглиф → Перевод</button>
-          </div>
-          <div>
-            <div id="quiz-question" class="font-zh text-5xl sm:text-6xl font-bold text-indigoDeep my-4 break-words">你好</div>
-            <button id="btn-quiz-speak" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigoDeep hover:text-white text-xs font-medium text-slate-700 transition-colors">🔊 Озвучить</button>
-          </div>
-          <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2"></div>
-          <div id="quiz-feedback" class="text-sm font-medium min-h-[24px]"></div>
-          <button id="btn-quiz-next" class="hidden w-full py-3 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white font-semibold text-sm transition-colors">Следующий вопрос →</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ВКЛАДКА 2: Прописи и ввод с клавиатуры -->
-    <section id="tab-writing" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Левая панель: Прописи на Canvas -->
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
-          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h2 class="text-base font-bold text-indigoDeep">Прописи (рукописный ввод)</h2>
-              <p class="text-xs text-slate-500">Обводите иероглиф мышью или пальцем в сетке 田字格</p>
-            </div>
-            <button id="btn-write-speak" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigoDeep hover:text-white text-xs font-medium text-slate-700 transition-colors shrink-0">🔊</button>
-          </div>
-
-          <div class="flex items-center justify-between text-sm bg-slate-50 rounded-xl px-3.5 py-2 border border-slate-200">
-            <div>
-              <span class="font-zh font-bold text-indigoDeep text-lg mr-2" id="write-target-hanzi">好</span>
-              <span class="text-sealRed font-medium" id="write-target-pinyin">hǎo</span>
-            </div>
-            <span class="text-slate-600 text-xs sm:text-sm truncate max-w-[160px]" id="write-target-ru">хороший</span>
-          </div>
-
-          <div class="relative w-full max-w-[300px] aspect-square mx-auto rounded-2xl border-2 border-sealRed/40 overflow-hidden tian-zi-ge shadow-inner touch-none">
-            <!-- Полупрозрачная подсказка -->
-            <div id="write-ghost" class="font-zh absolute inset-0 flex items-center justify-center text-[130px] sm:text-[150px] text-slate-200/80 select-none pointer-events-none leading-none">好</div>
-            <canvas id="write-canvas" class="relative z-10 w-full h-full cursor-crosshair block"></canvas>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
-              <input type="checkbox" id="toggle-write-ghost" checked class="w-4 h-4 accent-indigoDeep rounded">
-              <span>Шаблон-подсказка</span>
+          <div class="flex items-center gap-4">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="toggle-card-pinyin" type="checkbox" class="rounded text-sealRed focus:ring-sealRed" />
+              <span>Пиньинь спереди</span>
             </label>
-            <div class="flex gap-2">
-              <button id="btn-write-undo" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors">↩ Отменить</button>
-              <button id="btn-write-clear" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-sealRed text-xs font-semibold transition-colors">Очистить</button>
-            </div>
-          </div>
-
-          <div class="flex justify-between gap-2 pt-2 border-t border-slate-100">
-            <button id="btn-write-prev" class="flex-1 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors">← Предыдущее</button>
-            <button id="btn-write-next" class="flex-1 py-2.5 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-medium transition-colors">Следующее →</button>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="toggle-only-review" type="checkbox" class="rounded text-amber-500 focus:ring-amber-500" />
+              <span>Только повторить</span>
+            </label>
           </div>
         </div>
 
-        <!-- Правая панель: Диктант с клавиатуры -->
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4 flex flex-col justify-between">
-          <div class="space-y-4">
-            <div class="border-b border-slate-100 pb-3">
-              <h2 class="text-base font-bold text-indigoDeep">Ввод с клавиатуры (диктант)</h2>
-              <p class="text-xs text-slate-500">Введите иероглифы или пиньинь (без тонов тоже засчитывается)</p>
+        <div id="flashcard-container" class="perspective max-w-xl mx-auto h-72 sm:h-80 cursor-pointer select-none">
+          <div id="flashcard-inner" class="flashcard-inner relative w-full h-full">
+            <!-- Лицевая сторона -->
+            <div class="flashcard-face absolute inset-0 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 flex flex-col items-center justify-center text-center">
+              <span id="card-lesson-front" class="absolute top-4 left-5 text-xs font-semibold text-slate-400">Урок 1</span>
+              <button id="btn-speak-front" type="button" title="Озвучить" class="absolute top-3.5 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-indigoDeep hover:text-white flex items-center justify-center transition-colors">🔊</button>
+              <div id="card-hanzi" class="font-zh text-5xl sm:text-6xl font-bold text-indigoDeep tracking-wide break-words max-w-full">你好</div>
+              <div id="card-pinyin-front" class="hidden mt-3 text-lg font-medium text-sealRed">nǐ hǎo</div>
+              <div class="mt-6 text-[11px] text-slate-400">Нажмите (или Пробел), чтобы перевернуть</div>
             </div>
-
-            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5 text-center space-y-2">
-              <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider" id="dict-lesson">Урок 1</div>
-              <div class="text-2xl font-bold text-indigoDeep" id="dict-ru">привет</div>
-              <button id="btn-dict-hint" class="text-xs text-sealRed hover:underline font-medium">Показать пиньинь-подсказку</button>
-              <div id="dict-hint-box" class="hidden text-sm font-semibold text-sealRed"></div>
-            </div>
-
-            <div class="space-y-2">
-              <input id="dict-input" type="text" placeholder="Например: 你好 или ni hao" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-indigoDeep focus:outline-none text-base font-zh transition-colors" autocomplete="off">
-              <div class="flex gap-2">
-                <button id="btn-dict-check" class="flex-1 py-2.5 rounded-xl bg-sealRed hover:bg-sealRedHover text-white text-sm font-semibold transition-colors">Проверить</button>
-                <button id="btn-dict-reveal" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition-colors">Ответ</button>
+            <!-- Оборотная сторона -->
+            <div class="flashcard-face flashcard-back absolute inset-0 bg-indigoDeep text-white rounded-3xl shadow-md p-6 flex flex-col items-center justify-center text-center">
+              <span id="card-lesson-back" class="absolute top-4 left-5 text-xs font-semibold text-slate-300">Урок 1</span>
+              <button id="btn-speak-back" type="button" title="Озвучить" class="absolute top-3.5 right-4 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors">🔊</button>
+              <div id="card-hanzi-back" class="font-zh text-3xl sm:text-4xl font-bold">你好</div>
+              <div id="card-pinyin-back" class="text-base sm:text-lg text-rose-300 font-medium mt-1">nǐ hǎo</div>
+              <div id="card-ru-back" class="text-lg sm:text-xl font-bold mt-2">привет</div>
+              <div id="card-comp-back" class="text-xs text-slate-300 mt-1.5 bg-white/10 px-3 py-1 rounded-full"></div>
+              <div class="mt-4 pt-3 border-t border-white/15 w-full max-w-md space-y-1">
+                <div id="card-ex-zh" class="font-zh text-sm text-slate-100"></div>
+                <div id="card-ex-ru" class="text-xs text-slate-300"></div>
               </div>
-              <div id="dict-feedback" class="text-xs font-medium min-h-[20px] pt-1"></div>
             </div>
           </div>
-
-          <button id="btn-dict-next" class="w-full py-2.5 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-medium transition-colors">
-            Следующее слово →
-          </button>
         </div>
-      </div>
-    </section>
 
-    <!-- ВКЛАДКА 3: Грамматика -->
-    <section id="tab-grammar" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-5 space-y-4">
-          <h2 class="text-base font-bold text-indigoDeep flex items-center gap-2">
-            <span class="seal-badge px-1.5 py-0.5 rounded text-xs">法</span>
-            Шпаргалки по грамматике
-          </h2>
-          <div id="grammar-cheatsheets" class="space-y-3"></div>
-        </div>
-        <div class="lg:col-span-7 space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-indigoDeep flex items-center gap-2">
-              <span class="seal-badge px-1.5 py-0.5 rounded text-xs">练</span>
-              Практика и сборка предложений
-            </h2>
-            <span class="text-xs text-slate-500" id="grammar-count-badge">0 заданий</span>
+        <div class="max-w-xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-prev-card" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigoDeep text-sm font-semibold text-slate-700">← Назад</button>
+          <div class="flex items-center gap-2">
+            <button id="btn-mark-review" class="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-sm font-semibold">↻ Повторить</button>
+            <button id="btn-mark-known" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">✓ Знаю</button>
           </div>
-          <div id="grammar-exercises" class="space-y-4"></div>
+          <button id="btn-next-card" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigoDeep text-sm font-semibold text-slate-700">Вперёд →</button>
+        </div>
+      </div>
+
+      <!-- Подрежим: Квиз -->
+      <div id="vocab-quiz-view" class="hidden max-w-2xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <button id="btn-quiz-toggle-dir" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Режим: Иероглиф → Перевод</button>
+          <div class="text-xs font-semibold text-slate-500">Серия: <span id="quiz-streak" class="text-sealRed text-sm">0</span></div>
+        </div>
+
+        <div class="text-center">
+          <div id="quiz-question" class="font-zh text-5xl sm:text-6xl font-bold text-indigoDeep my-4">你好</div>
+          <button id="btn-quiz-speak" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">🔊 Озвучить</button>
+        </div>
+
+        <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="quiz-feedback" class="text-center text-sm font-semibold min-h-[20px]"></div>
+        <div class="text-center">
+          <button id="btn-quiz-next" class="hidden px-5 py-2.5 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-semibold">Следующий вопрос →</button>
         </div>
       </div>
     </section>
 
-    <!-- ВКЛАДКА 4: Чтение -->
-    <section id="tab-reading" class="hidden space-y-6">
-      <div id="reading-container" class="space-y-6"></div>
+    <!-- ВКЛАДКА 2: ПРОПИСИ И ДИКТАНТ -->
+    <section id="tab-writing" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Холст прописей -->
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-indigoDeep">Прописи (от руки)</h2>
+            <p class="text-xs text-slate-500">Рисуйте мышью или пальцем по сетке 田字格</p>
+          </div>
+          <button id="btn-write-speak" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">🔊</button>
+        </div>
+
+        <div class="flex items-baseline justify-between gap-2 bg-slate-50 rounded-2xl px-4 py-2.5 border border-slate-200/70">
+          <div class="flex items-baseline gap-2.5 min-w-0">
+            <span id="write-target-hanzi" class="font-zh text-2xl font-bold text-indigoDeep">你</span>
+            <span id="write-target-pinyin" class="text-sm font-medium text-sealRed">nǐ</span>
+          </div>
+          <span id="write-target-ru" class="text-xs sm:text-sm text-slate-600 truncate">ты</span>
+        </div>
+
+        <div class="relative w-full max-w-[320px] aspect-square mx-auto rounded-2xl border-2 border-sealRed/40 bg-white overflow-hidden tian-grid touch-none">
+          <div id="write-ghost" class="font-zh absolute inset-0 flex items-center justify-center select-none pointer-events-none leading-none text-slate-200/80 text-[145px]">你</div>
+          <canvas id="write-canvas" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+            <input id="toggle-write-ghost" type="checkbox" checked class="rounded text-sealRed focus:ring-sealRed" />
+            <span>Шаблон</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <button id="btn-write-undo" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Отменить</button>
+            <button id="btn-write-clear" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-sealRed">Очистить</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button id="btn-write-prev" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700">← Пред.</button>
+          <button id="btn-write-next" class="px-4 py-2 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-semibold">След. →</button>
+        </div>
+      </div>
+
+      <!-- Диктант с клавиатуры -->
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4 flex flex-col">
+        <div>
+          <h2 class="text-base font-bold text-indigoDeep">Диктант (с клавиатуры)</h2>
+          <p class="text-xs text-slate-500">Введите иероглиф или пиньинь без тонов</p>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200/70 text-center space-y-2">
+          <span id="dict-lesson" class="inline-block text-[11px] font-semibold bg-white border border-slate-200 text-slate-500 px-2.5 py-0.5 rounded-full">Урок 1</span>
+          <div id="dict-ru" class="text-xl sm:text-2xl font-bold text-indigoDeep">ты</div>
+          <div id="dict-hint-box" class="hidden text-sm font-medium text-sealRed">nǐ</div>
+        </div>
+
+        <input id="dict-input" type="text" placeholder="Введите иероглиф или пиньинь..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigoDeep focus:ring-2 focus:ring-indigoDeep/20 outline-none text-base font-zh" />
+
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-dict-check" class="flex-1 px-4 py-2.5 rounded-xl bg-sealRed hover:bg-sealRedHover text-white text-sm font-semibold">Проверить</button>
+          <button id="btn-dict-hint" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Подсказка</button>
+          <button id="btn-dict-reveal" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Ответ</button>
+        </div>
+
+        <div id="dict-feedback" class="text-sm font-medium min-h-[24px]"></div>
+
+        <div class="mt-auto pt-3 border-t border-slate-100 flex justify-end">
+          <button id="btn-dict-next" class="px-4 py-2 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-semibold">Следующее слово →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 3: ГРАММАТИКА -->
+    <section id="tab-grammar" class="hidden space-y-6">
+      <div class="space-y-3">
+        <h2 class="text-base font-bold text-indigoDeep">Понятные правила и разборы</h2>
+        <div id="grammar-cheatsheets" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-indigoDeep">Интерактивные упражнения</h2>
+          <span id="grammar-count-badge" class="text-xs font-semibold bg-slate-200/70 text-slate-600 px-3 py-1 rounded-full">0 заданий</span>
+        </div>
+        <div id="grammar-exercises" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 4: ЧТЕНИЕ -->
+    <section id="tab-reading" class="hidden space-y-4">
+      <div id="reading-container" class="space-y-5"></div>
     </section>
   </main>
 
-  <footer class="bg-white border-t border-slate-200 py-4 mt-10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center text-xs text-slate-400">
-      ХаньЮй · ЗР501 — Тренажёр по «Новому практическому курсу китайского языка» (Тома 1–2, уроки 1–20). Прогресс каждого пользователя сохраняется в его браузере.
-    </div>
-  </footer>
-
   <script>
     // =========================================================================
-    // ДАННЫЕ: Уроки (1–20) вместо системы дней
+    // ДАННЫЕ: Список уроков (1–20)
     // =========================================================================
     const LESSONS = [
       { id: 0, label: 'Все уроки', sub: '1–20' },
       { id: 1, label: 'Урок 1', sub: '你好' },
       { id: 2, label: 'Урок 2', sub: '你忙吗' },
       { id: 3, label: 'Урок 3', sub: '哪国人' },
-      { id: 4, label: 'Урок 4', sub: '认识你' },
+      { id: 4, label: 'Урок 4', sub: '很高兴' },
       { id: 5, label: 'Урок 5', sub: '在哪儿' },
       { id: 6, label: 'Урок 6', sub: '去游泳' },
-      { id: 7, label: 'Урок 7', sub: '认识不' },
+      { id: 7, label: 'Урок 7', sub: '认识他' },
       { id: 8, label: 'Урок 8', sub: '几口人' },
       { id: 9, label: 'Урок 9', sub: '二十岁' },
       { id: 10, label: 'Урок 10', sub: '买光盘' },
-      { id: 11, label: 'Урок 11', sub: '说汉语' },
+      { id: 11, label: 'Урок 11', sub: '会说汉语' },
       { id: 12, label: 'Урок 12', sub: '不舒服' },
-      { id: 13, label: 'Урок 13', sub: '姑娘' },
+      { id: 13, label: 'Урок 13', sub: '漂亮姑娘' },
       { id: 14, label: 'Урок 14', sub: '圣诞快乐' },
       { id: 15, label: 'Урок 15', sub: '去上海' },
-      { id: 16, label: 'Урок 16', sub: '把这事儿' },
-      { id: 17, label: 'Урок 17', sub: '比那件' },
-      { id: 18, label: 'Урок 18', sub: '听懂了' },
-      { id: 19, label: 'Урок 19', sub: '不一样' },
+      { id: 16, label: 'Урок 16', sub: '把事忘了' },
+      { id: 17, label: 'Урок 17', sub: '旗袍漂亮' },
+      { id: 18, label: 'Урок 18', sub: '记错了' },
+      { id: 19, label: 'Урок 19', sub: '中国画' },
       { id: 20, label: 'Урок 20', sub: '过新年' }
+    ];
+
+    // =========================================================================
+    // ДАННЫЕ: Лексика (Уроки 1–20 — основные и дополнительные слова)
+    // =========================================================================
+    const VOCAB = [
+      // Урок 1
+      { l: 1, h: '你', p: 'nǐ', ru: 'ты', comp: '亻 + 尔', ex: '你好！— Привет!' },
+      { l: 1, h: '好', p: 'hǎo', ru: 'хороший; хорошо', comp: '女 + 子', ex: '我很好。— У меня всё хорошо.' },
+      { l: 1, h: '你好', p: 'nǐ hǎo', ru: 'привет; здравствуй', comp: '你 (ты) + 好 (хороший)', ex: '你好！— Привет!' },
+      { l: 1, h: '陆雨平', p: 'Lù Yǔpíng', ru: 'Лу Юйпин (журналист)', comp: 'собств.', ex: '你好，陆雨平。— Привет, Лу Юйпин.' },
+      { l: 1, h: '力波', p: 'Lìbō', ru: 'Либо (канадский студент)', comp: 'собств.', ex: '力波，你好。— Либо, привет.' },
+      { l: 1, h: '吗', p: 'ma', ru: 'вопросительная частица', comp: '口 + 马', ex: '你好吗？— Как дела?' },
+      { l: 1, h: '我', p: 'wǒ', ru: 'я', comp: '手 + 戈', ex: '我很好，你呢？— Я хорошо, а ты?' },
+      { l: 1, h: '很', p: 'hěn', ru: 'очень', comp: '彳 + 艮', ex: '我也很好。— Я тоже очень хорошо.' },
+      { l: 1, h: '呢', p: 'ne', ru: 'вопросительная частица «а...?»', comp: '口 + 尼', ex: '你呢？— А ты?' },
+      { l: 1, h: '也', p: 'yě', ru: 'тоже', comp: '独体字', ex: '我也很好。— Мне тоже хорошо.' },
+      { l: 1, h: '林娜', p: 'Lín Nà', ru: 'Линь На (английская студентка)', comp: 'собств.', ex: '林娜，你好吗？— Линь На, как дела?' },
+      // Урок 2
+      { l: 2, h: '忙', p: 'máng', ru: 'занятой', comp: '忄 + 亡', ex: '我不忙。— Я не занят.' },
+      { l: 2, h: '爸爸', p: 'bàba', ru: 'папа', comp: '父 + 巴', ex: '你爸爸好吗？— Как твой папа?' },
+      { l: 2, h: '妈妈', p: 'māma', ru: 'мама', comp: '女 + 马', ex: '妈妈很忙。— Мама очень занята.' },
+      { l: 2, h: '他们', p: 'tāmen', ru: 'они', comp: '他 + 们', ex: '他们都很好。— Они все хорошо.' },
+      { l: 2, h: '他', p: 'tā', ru: 'он', comp: '亻 + 也', ex: '他很忙。— Он очень занят.' },
+      { l: 2, h: '们', p: 'men', ru: 'суффикс множ. числа', comp: '亻 + 门', ex: '我们。— Мы.' },
+      { l: 2, h: '都', p: 'dōu', ru: 'все; всё', comp: '者 + 阝', ex: '我们都喝咖啡。— Мы все пьём кофе.' },
+      { l: 2, h: '不', p: 'bù', ru: 'не; нет', comp: '独体字', ex: '我不忙。— Я не занят.' },
+      { l: 2, h: '男', p: 'nán', ru: 'мужчина; мужской', comp: '田 + 力', ex: '男朋友。— Парень.' },
+      { l: 2, h: '朋友', p: 'péngyou', ru: 'друг', comp: '月+月 / 友', ex: '他是我男朋友。— Он мой парень.' },
+      { l: 2, h: '哥哥', p: 'gēge', ru: 'старший брат', comp: '可 + 可', ex: '哥哥要咖啡。— Старший брат хочет кофе.' },
+      { l: 2, h: '要', p: 'yào', ru: 'хотеть; нужно', comp: '覀 + 女', ex: '你要咖啡吗？— Ты хочешь кофе?' },
+      { l: 2, h: '咖啡', p: 'kāfēi', ru: 'кофе', comp: '口+加 / 口+非', ex: '我喝咖啡。— Я пью кофе.' },
+      { l: 2, h: '弟弟', p: 'dìdi', ru: 'младший брат', comp: '弓 + 丨', ex: '我弟弟也要咖啡。— Мой младший брат тоже хочет кофе.' },
+      { l: 2, h: '我们', p: 'wǒmen', ru: 'мы', comp: '我 + 们', ex: '我们都喝咖啡。— Мы все пьём кофе.' },
+      { l: 2, h: '喝', p: 'hē', ru: 'пить', comp: '口 + 曷', ex: '我们都喝咖啡。— Мы все пьём кофе.' },
+      { l: 2, h: '丁', p: 'Dīng', ru: 'Дин (фамилия)', comp: '独体字', ex: '丁力波。— Дин Либо.' },
+      // Урок 3
+      { l: 3, h: '她', p: 'tā', ru: 'она', comp: '女 + 也', ex: '她是中国人。— Она китаянка.' },
+      { l: 3, h: '是', p: 'shì', ru: 'быть; являться', comp: '日 + 疋', ex: '她是老师。— Она учительница.' },
+      { l: 3, h: '哪', p: 'nǎ', ru: 'какой; который', comp: '口 + 那', ex: '她是哪国人？— Из какой она страны?' },
+      { l: 3, h: '国', p: 'guó', ru: 'страна; государство', comp: '囗 + 玉', ex: '中国。— Китай.' },
+      { l: 3, h: '人', p: 'rén', ru: 'человек', comp: '独体字', ex: '中国人。— Китаец.' },
+      { l: 3, h: '那', p: 'nà', ru: 'тот; то', comp: '刀+二 / 阝', ex: '那是谁？— Кто это?' },
+      { l: 3, h: '谁', p: 'shéi', ru: 'кто', comp: '讠 + 隹', ex: '那是谁？— Кто это?' },
+      { l: 3, h: '老师', p: 'lǎoshī', ru: 'учитель', comp: '老 + 师', ex: '陈老师，您好！— Здравствуйте, учитель Чэнь!' },
+      { l: 3, h: '中国', p: 'Zhōngguó', ru: 'Китай', comp: '中 + 国', ex: '她是中国人。— Она китаянка.' },
+      { l: 3, h: '您', p: 'nín', ru: 'Вы (вежливо)', comp: '你 + 心', ex: '您是哪国人？— Из какой Вы страны?' },
+      { l: 3, h: '这', p: 'zhè', ru: 'этот; это', comp: '文 + 辶', ex: '这是我朋友。— Это мой друг.' },
+      { l: 3, h: '外语', p: 'wàiyǔ', ru: 'иностранный язык', comp: '外 + 语', ex: '外语老师。— Учитель иностранного языка.' },
+      { l: 3, h: '医生', p: 'yīshēng', ru: 'врач', comp: '医 + 生', ex: '我是医生。— Я врач.' },
+      { l: 3, h: '奶奶', p: 'nǎinai', ru: 'бабушка по отцу', comp: '女 + 乃', ex: '这是你奶奶吗？— Это твоя бабушка?' },
+      { l: 3, h: '外婆', p: 'wàipó', ru: 'бабушка по матери', comp: '外 + 婆', ex: '她是我外婆。— Она моя бабушка.' },
+      { l: 3, h: '陈', p: 'Chén', ru: 'Чэнь (фамилия)', comp: '阝 + 东', ex: '陈老师。— Учитель Чэнь.' },
+      // Урок 4
+      { l: 4, h: '认识', p: 'rènshi', ru: 'знать; познакомиться', comp: '讠+人 / 讠+只', ex: '认识你很高兴。— Рад познакомиться.' },
+      { l: 4, h: '高兴', p: 'gāoxìng', ru: 'радостный; рад', comp: '高 + 兴', ex: '我很高兴。— Я очень рад.' },
+      { l: 4, h: '可以', p: 'kěyǐ', ru: 'можно', comp: '可 + 以', ex: '可以进来吗？— Можно войти?' },
+      { l: 4, h: '进来', p: 'jìnlai', ru: 'войти; входить', comp: '进 + 来', ex: '可以进来吗？— Можно войти?' },
+      { l: 4, h: '进', p: 'jìn', ru: 'входить', comp: '井 + 辶', ex: '请进！— Входите!' },
+      { l: 4, h: '来', p: 'lái', ru: 'приходить', comp: '独体字', ex: '我来了。— Я пришёл.' },
+      { l: 4, h: '请', p: 'qǐng', ru: 'пожалуйста; приглашать', comp: '讠 + 青', ex: '请进！— Входите!' },
+      { l: 4, h: '记者', p: 'jìzhě', ru: 'журналист', comp: '记 + 者', ex: '他是记者。— Он журналист.' },
+      { l: 4, h: '请问', p: 'qǐngwèn', ru: 'скажите, пожалуйста', comp: '请 + 问', ex: '请问，您贵姓？— Подскажите, как Ваша фамилия?' },
+      { l: 4, h: '问', p: 'wèn', ru: 'спрашивать', comp: '门 + 口', ex: '请问。— Скажите, пожалуйста.' },
+      { l: 4, h: '贵姓', p: 'guìxìng', ru: 'как Ваша фамилия (вежл.)', comp: '贵 + 姓', ex: '您贵姓？— Как Ваша фамилия?' },
+      { l: 4, h: '姓', p: 'xìng', ru: 'фамилия; иметь фамилию', comp: '女 + 生', ex: '我姓陆。— Моя фамилия Лу.' },
+      { l: 4, h: '叫', p: 'jiào', ru: 'звать; называться', comp: '口 + 丩', ex: '我叫丁力波。— Меня зовут Дин Либо.' },
+      { l: 4, h: '先生', p: 'xiānsheng', ru: 'господин', comp: '先 + 生', ex: '陆先生。— Господин Лу.' },
+      { l: 4, h: '杨', p: 'Yáng', ru: 'Ян (фамилия)', comp: '木 + 场', ex: '杨老师。— Учитель Ян.' },
+      { l: 4, h: '语言', p: 'yǔyán', ru: 'язык; речь', comp: '语 + 言', ex: '语言学院。— Институт языков.' },
+      { l: 4, h: '学院', p: 'xuéyuàn', ru: 'институт', comp: '学 + 院', ex: '语言学院。— Институт языков.' },
+      { l: 4, h: '的', p: 'de', ru: 'частица определения', comp: '白 + 勺', ex: '我的朋友。— Мой друг.' },
+      { l: 4, h: '学生', p: 'xuésheng', ru: 'студент', comp: '学 + 生', ex: '我是学生。— Я студент.' },
+      { l: 4, h: '什么', p: 'shénme', ru: 'что; какой', comp: '什 + 么', ex: '你姓什么？— Какая у тебя фамилия?' },
+      { l: 4, h: '学习', p: 'xuéxí', ru: 'учить; изучать', comp: '学 + 习', ex: '我学习汉语。— Я изучаю китайский.' },
+      { l: 4, h: '汉语', p: 'Hànyǔ', ru: 'китайский язык', comp: '汉 + 语', ex: '我学习汉语。— Я учу китайский.' },
+      { l: 4, h: '英国', p: 'Yīngguó', ru: 'Англия', comp: '英 + 国', ex: '英国人。— Англичанин.' },
+      { l: 4, h: '马大为', p: 'Mǎ Dàwéi', ru: 'Ма Давэй', comp: 'собств.', ex: '我叫马大为。— Меня зовут Ма Давэй.' },
+      { l: 4, h: '加拿大', p: 'Jiānádà', ru: 'Канада', comp: '加+拿+大', ex: '加拿大人。— Канадец.' },
+      { l: 4, h: '美国', p: 'Měiguó', ru: 'Америка', comp: '美 + 国', ex: '美国人。— Американец.' },
+      // Урок 5
+      { l: 5, h: '餐厅', p: 'cāntīng', ru: 'столовая; ресторан', comp: '餐 + 厅', ex: '餐厅在哪儿？— Где столовая?' },
+      { l: 5, h: '在', p: 'zài', ru: 'находиться; в', comp: '土 + 才', ex: '她不在。— Её нет.' },
+      { l: 5, h: '哪儿', p: 'nǎr', ru: 'где; куда', comp: '哪 + 儿', ex: '她在哪儿？— Где она?' },
+      { l: 5, h: '宿舍', p: 'sùshè', ru: 'общежитие', comp: '宿 + 舍', ex: '这是宿舍。— Это общежитие.' },
+      { l: 5, h: '女', p: 'nǚ', ru: 'женщина; женский', comp: '独体字', ex: '女学生。— Студентка.' },
+      { l: 5, h: '坐', p: 'zuò', ru: 'сидеть; садиться', comp: '人+人+土', ex: '请坐。— Садитесь.' },
+      { l: 5, h: '谢谢', p: 'xièxie', ru: 'спасибо', comp: '讠 + 射', ex: '谢谢您！— Спасибо Вам!' },
+      { l: 5, h: '对不起', p: 'duìbuqǐ', ru: 'извините', comp: '对+不+起', ex: '对不起，我不知道。— Извините, я не знаю.' },
+      { l: 5, h: '知道', p: 'zhīdào', ru: 'знать', comp: '知 + 道', ex: '我不知道。— Я не знаю.' },
+      { l: 5, h: '没关系', p: 'méi guānxi', ru: 'ничего страшного', comp: '没+关+系', ex: '没关系。— Не за что / ничего.' },
+      { l: 5, h: '再见', p: 'zàijiàn', ru: 'до свидания', comp: '再 + 见', ex: '再见！— Пока!' },
+      { l: 5, h: '再', p: 'zài', ru: 'ещё; снова', comp: '独体字', ex: '再见！— До свидания!' },
+      { l: 5, h: '王小云', p: 'Wáng Xiǎoyún', ru: 'Ван Сяоюнь', comp: 'собств.', ex: '王小云在吗？— Ван Сяоюнь здесь?' },
+      { l: 5, h: '小姐', p: 'xiǎojiě', ru: 'девушка; мисс', comp: '小 + 姐', ex: '小姐，请问。— Девушка, скажите, пожалуйста.' },
+      { l: 5, h: '二', p: 'èr', ru: 'два', comp: '独体字', ex: '二层。— Второй этаж.' },
+      { l: 5, h: '层', p: 'céng', ru: 'этаж', comp: '尸 + 云', ex: '在二层。— На втором этаже.' },
+      { l: 5, h: '零', p: 'líng', ru: 'ноль', comp: '雨 + 令', ex: '二〇四号。— Номер 204.' },
+      { l: 5, h: '四', p: 'sì', ru: 'четыре', comp: '囗 + 儿', ex: '四号。— Номер 4.' },
+      { l: 5, h: '号', p: 'hào', ru: 'номер; число', comp: '口 + 丂', ex: '二〇四号。— Номер 204.' },
+      { l: 5, h: '不用', p: 'búyòng', ru: 'не надо; не нужно', comp: '不 + 用', ex: '不用谢。— Не за что.' },
+      { l: 5, h: '这儿', p: 'zhèr', ru: 'здесь; сюда', comp: '这 + 儿', ex: '我们在这儿。— Мы здесь.' },
+      { l: 5, h: '晚', p: 'wǎn', ru: 'поздно; поздний', comp: '日 + 免', ex: '我来晚了。— Я опоздал.' },
+      { l: 5, h: '了', p: 'le', ru: 'глагольная частица', comp: '独体字', ex: '我来晚了。— Я опоздал.' },
+      { l: 5, h: '宋华', p: 'Sòng Huá', ru: 'Сун Хуа', comp: 'собств.', ex: '宋华在这儿。— Сун Хуа здесь.' },
+      // Урок 6
+      { l: 6, h: '去', p: 'qù', ru: 'идти; ехать', comp: '土 + 厶', ex: '我们去游泳。— Пойдём плавать.' },
+      { l: 6, h: '游泳', p: 'yóuyǒng', ru: 'плавать', comp: '氵+方+子 / 氵+永', ex: '我们去游泳，好吗？— Пойдём поплаваем?' },
+      { l: 6, h: '昨天', p: 'zuótiān', ru: 'вчера', comp: '昨 + 天', ex: '昨天的京剧怎么样？— Как вчерашняя опера?' },
+      { l: 6, h: '京剧', p: 'jīngjù', ru: 'пекинская опера', comp: '京 + 剧', ex: '看京剧。— Смотреть пекинскую оперу.' },
+      { l: 6, h: '怎么样', p: 'zěnmeyàng', ru: 'как; какой', comp: '怎+么+样', ex: '怎么样？— Ну как?' },
+      { l: 6, h: '有意思', p: 'yǒu yìsi', ru: 'интересный', comp: '有+意+思', ex: '很有意思。— Очень интересно.' },
+      { l: 6, h: '今天', p: 'jīntiān', ru: 'сегодня', comp: '今 + 天', ex: '今天天气很好。— Сегодня хорошая погода.' },
+      { l: 6, h: '天', p: 'tiān', ru: 'день; небо', comp: '独体字', ex: '今天。— Сегодня.' },
+      { l: 6, h: '天气', p: 'tiānqì', ru: 'погода', comp: '天 + 气', ex: '天气很好。— Погода отличная.' },
+      { l: 6, h: '太', p: 'tài', ru: 'слишком', comp: '大 + 丶', ex: '太好了！— Отлично!' },
+      { l: 6, h: '时候', p: 'shíhou', ru: 'время; момент', comp: '时 + 候', ex: '什么时候去？— Когда пойдём?' },
+      { l: 6, h: '现在', p: 'xiànzài', ru: 'сейчас', comp: '现 + 在', ex: '现在去，可以吗？— Можно пойти сейчас?' },
+      { l: 6, h: '明天', p: 'míngtiān', ru: 'завтра', comp: '明 + 天', ex: '明天见！— До завтра!' },
+      { l: 6, h: '有', p: 'yǒu', ru: 'иметь; есть', comp: '十 + 月', ex: '有时间吗？— Есть время?' },
+      { l: 6, h: '时间', p: 'shíjiān', ru: 'время', comp: '时 + 间', ex: '你有时间吗？— У тебя есть время?' },
+      { l: 6, h: '说', p: 'shuō', ru: 'говорить', comp: '讠 + 兑', ex: '请再说一遍。— Повторите ещё раз.' },
+      { l: 6, h: '遍', p: 'biàn', ru: 'раз (сч. сл.)', comp: '扁 + 辶', ex: '再说一遍。— Скажите ещё раз.' },
+      { l: 6, h: '打球', p: 'dǎ qiú', ru: 'играть в мяч', comp: '打 + 球', ex: '去打球。— Пойти играть в мяч.' },
+      { l: 6, h: '打', p: 'dǎ', ru: 'бить; играть', comp: '扌 + 丁', ex: '打球。— Играть в мяч.' },
+      { l: 6, h: '球', p: 'qiú', ru: 'мяч', comp: '王 + 求', ex: '打球。— Играть в мяч.' },
+      { l: 6, h: '抱歉', p: 'bàoqiàn', ru: 'сожалеть; извините', comp: '抱 + 歉', ex: '很抱歉。— Очень сожалею.' },
+      { l: 6, h: '恐怕', p: 'kǒngpà', ru: 'боюсь, что...', comp: '恐 + 怕', ex: '恐怕不行。— Боюсь, не получится.' },
+      { l: 6, h: '行', p: 'xíng', ru: 'можно; ладно', comp: '彳 + 亍', ex: '不行。— Нельзя.' },
+      { l: 6, h: '你们', p: 'nǐmen', ru: 'вы (мн. ч.)', comp: '你 + 们', ex: '谢谢你们。— Спасибо вам.' },
+      // Урок 7 (основные и доп.)
+      { l: 7, h: '开学', p: 'kāixué', ru: 'начало учёбы', comp: '开 + 学', ex: '明天开学。— Завтра начинается учёба.' },
+      { l: 7, h: '开', p: 'kāi', ru: 'открывать', comp: '独体字', ex: '开学。— Начало учёбы.' },
+      { l: 7, h: '高', p: 'gāo', ru: 'высокий', comp: '独体字', ex: '很高。— Очень высокий.' },
+      { l: 7, h: '看', p: 'kàn', ru: 'смотреть; читать', comp: '手 + 目', ex: '你看！— Смотри!' },
+      { l: 7, h: '一下', p: 'yíxià', ru: 'немного; разок', comp: '一 + 下', ex: '介绍一下。— Представлю.' },
+      { l: 7, h: '名片', p: 'míngpiàn', ru: 'визитка', comp: '名 + 片', ex: '这是我的名片。— Вот моя визитка.' },
+      { l: 7, h: '啊', p: 'à', ru: 'а!; ой!', comp: '口 + 阿', ex: '啊，您是张教授。— А, Вы профессор Чжан.' },
+      { l: 7, h: '教授', p: 'jiàoshòu', ru: 'профессор', comp: '教 + 授', ex: '张教授。— Профессор Чжан.' },
+      { l: 7, h: '教', p: 'jiāo', ru: 'преподавать', comp: '孝 + 攵', ex: '教汉语。— Преподавать китайский.' },
+      { l: 7, h: '张', p: 'Zhāng', ru: 'Чжан (фамилия)', comp: '弓 + 长', ex: '我姓张。— Моя фамилия Чжан.' },
+      { l: 7, h: '介绍', p: 'jièshào', ru: 'представлять; знакомить', comp: '介 + 绍', ex: '我来介绍一下。— Я представлю.' },
+      { l: 7, h: '名字', p: 'míngzi', ru: 'имя', comp: '名 + 字', ex: '你叫什么名字？— Как тебя зовут?' },
+      { l: 7, h: '中文', p: 'Zhōngwén', ru: 'китайский язык (письм.)', comp: '中 + 文', ex: '中文名字。— Китайское имя.' },
+      { l: 7, h: '学', p: 'xué', ru: 'учить; изучать', comp: '⺍ + 冖 + 子', ex: '学汉语。— Учить китайский.' },
+      { l: 7, h: '专业', p: 'zhuānyè', ru: 'специальность', comp: '专 + 业', ex: '你学习什么专业？— Какая у тебя специальность?' },
+      { l: 7, h: '美术', p: 'měishù', ru: 'изобразительное искусство', comp: '美 + 术', ex: '美术专业。— Специальность «искусство».' },
+      { l: 7, h: '美', p: 'měi', ru: 'красивый', comp: '羊 + 大', ex: '很美。— Очень красиво.' },
+      { l: 7, h: '文学', p: 'wénxué', ru: 'литература', comp: '文 + 学', ex: '中国文学。— Китайская литература.' },
+      { l: 7, h: '系', p: 'xì', ru: 'факультет', comp: '丿 + 糸', ex: '汉语系。— Факультет китайского языка.' },
+      { l: 7, h: '文化', p: 'wénhuà', ru: 'культура (доп.)', comp: '文 + 化', ex: '中国文化。— Китайская культура.' },
+      { l: 7, h: '历史', p: 'lìshǐ', ru: 'история (доп.)', comp: '厂+力 / 口+丨', ex: '学习历史。— Изучать историю.' },
+      { l: 7, h: '哲学', p: 'zhéxué', ru: 'философия (доп.)', comp: '折+口 / 学', ex: '哲学系。— Философский факультет.' },
+      { l: 7, h: '音乐', p: 'yīnyuè', ru: 'музыка (доп.)', comp: '音 + 乐', ex: '听音乐。— Слушать музыку.' },
+      { l: 7, h: '经济', p: 'jīngjì', ru: 'экономика (доп.)', comp: '经 + 济', ex: '经济专业。— Специальность «экономика».' },
+      { l: 7, h: '数学', p: 'shùxué', ru: 'математика (доп.)', comp: '数 + 学', ex: '学数学。— Учить математику.' },
+      { l: 7, h: '物理', p: 'wùlǐ', ru: 'физика (доп.)', comp: '物 + 理', ex: '物理系。— Физфак.' },
+      { l: 7, h: '化学', p: 'huàxué', ru: 'химия (доп.)', comp: '化 + 学', ex: '学化学。— Учить химию.' },
+      { l: 7, h: '教育', p: 'jiàoyù', ru: 'образование (доп.)', comp: '教 + 育', ex: '教育学院。— Педагогический институт.' },
+      { l: 7, h: '选修', p: 'xuǎnxiū', ru: 'факультатив (доп.)', comp: '选 + 修', ex: '选修课。— Факультативный курс.' },
+      // Урок 8 (основные и доп.)
+      { l: 8, h: '家', p: 'jiā', ru: 'семья; дом', comp: '宀 + 豕', ex: '你们家有几口人？— Сколько человек в вашей семье?' },
+      { l: 8, h: '几', p: 'jǐ', ru: 'сколько (до 10)', comp: '独体字', ex: '几口人？— Сколько человек?' },
+      { l: 8, h: '口', p: 'kǒu', ru: 'рот; сч. сл. для семьи', comp: '独体字', ex: '四口人。— Четыре человека.' },
+      { l: 8, h: '照片', p: 'zhàopiàn', ru: 'фотография', comp: '照 + 片', ex: '这是我们的照片。— Это наше фото.' },
+      { l: 8, h: '和', p: 'hé', ru: 'и; с', comp: '禾 + 口', ex: '爸爸和妈妈。— Папа и мама.' },
+      { l: 8, h: '个', p: 'gè', ru: 'универсальное сч. сл.', comp: '人 + 丨', ex: '一个朋友。— Один друг.' },
+      { l: 8, h: '姐姐', p: 'jiějie', ru: 'старшая сестра', comp: '女 + 且', ex: '一个姐姐。— Одна старшая сестра.' },
+      { l: 8, h: '两', p: 'liǎng', ru: 'два (со сч. сл.)', comp: '独体字', ex: '两个弟弟。— Два младших брата.' },
+      { l: 8, h: '还', p: 'hái', ru: 'ещё', comp: '不 + 辶', ex: '还有谁？— Кто ещё?' },
+      { l: 8, h: '一共', p: 'yígòng', ru: 'всего; итого', comp: '一 + 共', ex: '一共有六口人。— Всего 6 человек.' },
+      { l: 8, h: '妹妹', p: 'mèimei', ru: 'младшая сестра', comp: '女 + 未', ex: '小妹妹。— Младшая сестрёнка.' },
+      { l: 8, h: '小', p: 'xiǎo', ru: 'маленький', comp: '独体字', ex: '小狗。— Собачка.' },
+      { l: 8, h: '狗', p: 'gǒu', ru: 'собака', comp: '犭 + 句', ex: '我的小狗。— Моя собачка.' },
+      { l: 8, h: '张', p: 'zhāng', ru: 'сч. сл. для плоских предметов', comp: '弓 + 长', ex: '一张照片。— Одна фотография.' },
+      { l: 8, h: '当然', p: 'dāngrán', ru: 'конечно', comp: '当 + 然', ex: '当然是。— Конечно, да.' },
+      { l: 8, h: '真', p: 'zhēn', ru: 'настоящий; действительно', comp: '十+且+八', ex: '真可爱！— Действительно милый!' },
+      { l: 8, h: '可爱', p: 'kě\'ài', ru: 'милый; симпатичный', comp: '可 + 爱', ex: '真可爱。— Очень милый.' },
+      { l: 8, h: '爱', p: 'ài', ru: 'любить', comp: '爫+冖+友', ex: '爱爸爸妈妈。— Любить папу и маму.' },
+      { l: 8, h: '没', p: 'méi', ru: 'не (для 有)', comp: '氵 + 殳', ex: '没有小狗。— Нет собаки.' },
+      { l: 8, h: '做', p: 'zuò', ru: 'делать', comp: '亻+古+攵', ex: '做什么工作？— Кем работает?' },
+      { l: 8, h: '工作', p: 'gōngzuò', ru: 'работа; работать', comp: '工 + 作', ex: '他的工作。— Его работа.' },
+      { l: 8, h: '大', p: 'dà', ru: 'большой', comp: '独体字', ex: '很大。— Очень большой.' },
+      { l: 8, h: '多少', p: 'duōshao', ru: 'сколько', comp: '多 + 少', ex: '多少学生？— Сколько студентов?' },
+      { l: 8, h: '多', p: 'duō', ru: 'много', comp: '夕 + 夕', ex: '很多。— Очень много.' },
+      { l: 8, h: '少', p: 'shǎo', ru: 'мало', comp: '小 + 丿', ex: '人少。— Мало людей.' },
+      { l: 8, h: '喜欢', p: 'xǐhuan', ru: 'нравиться; любить', comp: '喜 + 欢', ex: '我很喜欢汉语。— Мне очень нравится китайский.' },
+      { l: 8, h: '外国', p: 'wàiguó', ru: 'заграница; иностранный', comp: '外 + 国', ex: '外国老师。— Иностранный учитель.' },
+      { l: 8, h: '百', p: 'bǎi', ru: 'сто', comp: '一 + 白', ex: '一百。— Сто.' },
+      { l: 8, h: '车', p: 'chē', ru: 'машина (доп.)', comp: '独体字', ex: '一辆车。— Одна машина.' },
+      { l: 8, h: '词典', p: 'cídiǎn', ru: 'словарь (доп.)', comp: '词 + 典', ex: '汉语词典。— Словарь китайского.' },
+      { l: 8, h: '电脑', p: 'diànnǎo', ru: 'компьютер (доп.)', comp: '电 + 脑', ex: '用电脑。— Пользоваться компьютером.' },
+      { l: 8, h: '孩子', p: 'háizi', ru: 'дети; ребёнок (доп.)', comp: '孩 + 子', ex: '两个孩子。— Двое детей.' },
+      { l: 8, h: '爷爷', p: 'yéye', ru: 'дедушка по отцу (доп.)', comp: '父 + 卩', ex: '我爷爷。— Мой дедушка.' },
+      { l: 8, h: '外公', p: 'wàigōng', ru: 'дедушка по матери (доп.)', comp: '外 + 公', ex: '我外公。— Мой дедушка.' },
+      { l: 8, h: '系主任', p: 'xìzhǔrèn', ru: 'декан факультета (доп.)', comp: '系+主+任', ex: '我们系主任。— Наш декан.' },
+      { l: 8, h: '助教', p: 'zhùjiào', ru: 'ассистент (доп.)', comp: '助 + 教', ex: '一位助教。— Один ассистент.' },
+      { l: 8, h: '律师', p: 'lǜshī', ru: 'адвокат (доп.)', comp: '律 + 师', ex: '他是律师。— Он адвокат.' },
+      { l: 8, h: '工程师', p: 'gōngchéngshī', ru: 'инженер (доп.)', comp: '工+程+师', ex: '我爸爸是工程师。— Мой папа инженер.' },
+      // Урок 9 (основные и доп.)
+      { l: 9, h: '今年', p: 'jīnnián', ru: 'этот год', comp: '今 + 年', ex: '他今年二十岁。— Ему в этом году 20 лет.' },
+      { l: 9, h: '年', p: 'nián', ru: 'год', comp: '独体字', ex: '今年。— Этот год.' },
+      { l: 9, h: '岁', p: 'suì', ru: 'год (возраста)', comp: '山 + 夕', ex: '二十岁。— 20 лет.' },
+      { l: 9, h: '课', p: 'kè', ru: 'урок; занятие', comp: '讠 + 果', ex: '有课。— Есть занятия.' },
+      { l: 9, h: '星期', p: 'xīngqī', ru: 'неделя', comp: '星 + 期', ex: '今天星期几？— Какой сегодня день недели?' },
+      { l: 9, h: '上午', p: 'shàngwǔ', ru: 'до обеда; утро', comp: '上 + 午', ex: '明天上午。— Завтра утром.' },
+      { l: 9, h: '下午', p: 'xiàwǔ', ru: 'после обеда; день', comp: '下 + 午', ex: '星期日下午。— В воскресенье днём.' },
+      { l: 9, h: '星期日', p: 'xīngqīrì', ru: 'воскресенье', comp: '星+期+日', ex: '星期日有时间吗？— В воскресенье есть время?' },
+      { l: 9, h: '生日', p: 'shēngrì', ru: 'день рождения', comp: '生 + 日', ex: '祝你生日快乐！— С днём рождения!' },
+      { l: 9, h: '多大', p: 'duō dà', ru: 'сколько лет', comp: '多 + 大', ex: '他今年多大？— Сколько ему лет?' },
+      { l: 9, h: '出生', p: 'chūshēng', ru: 'родиться', comp: '出 + 生', ex: '一九八二年出生。— Родился в 1982 г.' },
+      { l: 9, h: '属', p: 'shǔ', ru: 'принадлежать (знак зодиака)', comp: '尸 + 禹', ex: '属狗。— Родиться в год собаки.' },
+      { l: 9, h: '聚会', p: 'jùhuì', ru: 'вечеринка; встреча', comp: '聚 + 会', ex: '生日聚会。— Вечеринка на день рождения.' },
+      { l: 9, h: '祝贺', p: 'zhùhè', ru: 'поздравлять', comp: '祝 + 贺', ex: '祝贺生日。— Поздравить с днём рождения.' },
+      { l: 9, h: '参加', p: 'cānjiā', ru: 'участвовать', comp: '参 + 加', ex: '参加聚会。— Пойти на вечеринку.' },
+      { l: 9, h: '吃', p: 'chī', ru: 'есть; кушать', comp: '口 + 乞', ex: '吃蛋糕。— Есть торт.' },
+      { l: 9, h: '蛋糕', p: 'dàngāo', ru: 'торт', comp: '蛋 + 糕', ex: '生日蛋糕。— Праздничный торт.' },
+      { l: 9, h: '买', p: 'mǎi', ru: 'покупать', comp: '乛 + 头', ex: '我买一个大蛋糕。— Я куплю большой торт.' },
+      { l: 9, h: '瓶', p: 'píng', ru: 'бутылка (сч. сл.)', comp: '并 + 瓦', ex: '两瓶酒。— Две бутылки вина.' },
+      { l: 9, h: '红葡萄酒', p: 'hóngpútaojiǔ', ru: 'красное вино', comp: '红+葡萄+酒', ex: '买两瓶红葡萄酒。— Купить 2 бут. красного вина.' },
+      { l: 9, h: '快乐', p: 'kuàilè', ru: 'счастливый; весёлый', comp: '快 + 乐', ex: '生日快乐！— С днём рождения!' },
+      { l: 9, h: '漂亮', p: 'piàoliang', ru: 'красивый', comp: '漂 + 亮', ex: '蛋糕真漂亮。— Торт очень красивый.' },
+      { l: 9, h: '烤鸭', p: 'kǎoyā', ru: 'утка по-пекински', comp: '烤 + 鸭', ex: '吃北京烤鸭。— Есть утку по-пекински.' },
+      { l: 9, h: '寿面', p: 'shòumiàn', ru: 'лапша долголетия', comp: '寿 + 面', ex: '吃寿面。— Есть лапшу долголетия.' },
+      { l: 9, h: '晚上', p: 'wǎnshang', ru: 'вечер; вечером (доп.)', comp: '晚 + 上', ex: '晚上去。— Пойти вечером.' },
+      { l: 9, h: '中餐', p: 'zhōngcān', ru: 'китайская кухня (доп.)', comp: '中 + 餐', ex: '吃中餐。— Есть китайскую еду.' },
+      { l: 9, h: '西餐', p: 'xīcān', ru: 'европейская кухня (доп.)', comp: '西 + 餐', ex: '吃西餐。— Есть европейскую еду.' },
+      { l: 9, h: '茶', p: 'chá', ru: 'чай (доп.)', comp: '艹+人+木', ex: '喝茶。— Пить чай.' },
+      { l: 9, h: '可乐', p: 'kělè', ru: 'кола (доп.)', comp: '可 + 乐', ex: '喝可乐。— Пить колу.' },
+      { l: 9, h: '雪碧', p: 'xuěbì', ru: 'спрайт (доп.)', comp: '雪 + 碧', ex: '一瓶雪碧。— Бутылка спрайта.' },
+      { l: 9, h: '汉堡', p: 'hànbǎo', ru: 'гамбургер (доп.)', comp: '汉 + 堡', ex: '吃汉堡。— Есть гамбургер.' },
+      { l: 9, h: '热狗', p: 'règǒu', ru: 'хот-дог (доп.)', comp: '热 + 狗', ex: '吃热狗。— Есть хот-дог.' },
+      { l: 9, h: '面包', p: 'miànbāo', ru: 'хлеб (доп.)', comp: '面 + 包', ex: '买面包。— Купить хлеб.' },
+      { l: 9, h: '牛奶', p: 'niúnǎi', ru: 'молоко (доп.)', comp: '牛 + 奶', ex: '喝牛奶。— Пить молоко.' },
+      { l: 9, h: '米饭', p: 'mǐfàn', ru: 'рис (варёный) (доп.)', comp: '米 + 饭', ex: '吃米饭。— Есть рис.' },
+      { l: 9, h: '啤酒', p: 'píjiǔ', ru: 'пиво (доп.)', comp: '啤 + 酒', ex: '喝啤酒。— Пить пиво.' },
+      // Урок 10
+      { l: 10, h: '光盘', p: 'guāngpán', ru: 'диск (CD/DVD)', comp: '光 + 盘', ex: '我买光盘。— Я покупаю диск.' },
+      { l: 10, h: '送', p: 'sòng', ru: 'дарить; провожать', comp: '关 + 辶', ex: '送你一本书。— Дарю тебе книгу.' },
+      { l: 10, h: '给', p: 'gěi', ru: 'давать; для', comp: '纟 + 合', ex: '给你钱。— Даю тебе деньги.' },
+      { l: 10, h: '多少钱', p: 'duōshao qián', ru: 'сколько стоит', comp: '多+少+钱', ex: '这个多少钱？— Сколько это стоит?' },
+      // Урок 11
+      { l: 11, h: '会', p: 'huì', ru: 'уметь (научился)', comp: '人 + 云', ex: '我会说一点儿汉语。— Я немного умею говорить по-китайски.' },
+      { l: 11, h: '能', p: 'néng', ru: 'мочь; способен', comp: '厶+月+匕', ex: '你能来吗？— Ты сможешь прийти?' },
+      { l: 11, h: '应该', p: 'yīnggāi', ru: 'должен; следует', comp: '应 + 该', ex: '你应该休息。— Тебе следует отдохнуть.' },
+      { l: 11, h: '教', p: 'jiāo', ru: 'преподавать; учить', comp: '孝 + 攵', ex: '他教我们汉语。— Он учит нас китайскому.' },
+      // Урок 12
+      { l: 12, h: '舒服', p: 'shūfu', ru: 'удобный; комфортный', comp: '舒 + 服', ex: '我全身都不舒服。— Мне везде нехорошо.' },
+      { l: 12, h: '还是', p: 'háishi', ru: 'или (в вопросе)', comp: '还 + 是', ex: '你喝咖啡还是茶？— Ты будешь кофе или чай?' },
+      { l: 12, h: '想', p: 'xiǎng', ru: 'хотеть; думать', comp: '相 + 心', ex: '我想去看电影。— Я хочу пойти в кино.' },
+      { l: 12, h: '愿意', p: 'yuànyì', ru: 'быть готовым; желать', comp: '愿 + 意', ex: '我愿意帮你。— Я готов тебе помочь.' },
+      // Урок 13
+      { l: 13, h: '漂亮', p: 'piàoliang', ru: 'красивый', comp: '漂 + 亮', ex: '一个漂亮的姑娘。— Красивая девушка.' },
+      { l: 13, h: '常常', p: 'chángcháng', ru: 'часто', comp: '常 + 常', ex: '我常常去图书馆。— Я часто хожу в библиотеку.' },
+      { l: 13, h: '可能', p: 'kěnéng', ru: 'возможно; может быть', comp: '可 + 能', ex: '他可能不来。— Он, возможно, не придёт.' },
+      // Урок 14
+      { l: 14, h: '圣诞', p: 'Shèngdàn', ru: 'Рождество', comp: '圣 + 诞', ex: '祝你圣诞快乐！— С Рождеством!' },
+      { l: 14, h: '祝', p: 'zhù', ru: 'желать; поздравлять', comp: '礻 + 兄', ex: '祝你健康！— Желаю здоровья!' },
+      { l: 14, h: '健康', p: 'jiànkāng', ru: 'здоровье; здоровый', comp: '健 + 康', ex: '身体健康。— Крепкого здоровья.' },
+      // Урок 15 (основные и доп.)
+      { l: 15, h: '得', p: 'de', ru: 'частица оценки действия', comp: '彳+旦+寸', ex: '你来得真早。— Ты пришёл очень рано.' },
+      { l: 15, h: '早', p: 'zǎo', ru: 'рано; доброе утро', comp: '日 + 十', ex: '林娜，早！— Доброе утро, Линь На!' },
+      { l: 15, h: '银行', p: 'yínháng', ru: 'банк', comp: '银 + 行', ex: '我去银行换钱。— Я иду в банк менять деньги.' },
+      { l: 15, h: '排队', p: 'páiduì', ru: 'стоять в очереди', comp: '排 + 队', ex: '不用排队。— Не нужно стоять в очереди.' },
+      { l: 15, h: '换', p: 'huàn', ru: 'менять; обменивать', comp: '扌 + 奂', ex: '用英镑换人民币。— Менять фунты на юани.' },
+      { l: 15, h: '英镑', p: 'yīngbàng', ru: 'фунт стерлингов', comp: '英 + 镑', ex: '五百英镑。— 500 фунтов.' },
+      { l: 15, h: '人民币', p: 'rénmínbì', ru: 'юань (жэньминьби)', comp: '人+民+币', ex: '五千块人民币。— Пять тысяч юаней.' },
+      { l: 15, h: '人民', p: 'rénmín', ru: 'народ', comp: '人 + 民', ex: '中国人民。— Китайский народ.' },
+      { l: 15, h: '得', p: 'děi', ru: 'надо; нужно', comp: '彳+旦+寸', ex: '得用人民币。— Нужно использовать юани.' },
+      { l: 15, h: '用', p: 'yòng', ru: 'использовать; пользоваться', comp: '独体字', ex: '用人民币。— Использовать юани.' },
+      { l: 15, h: '刚', p: 'gāng', ru: 'только что', comp: '冈 + 刂', ex: '我刚从西安回来。— Я только что вернулся из Сианя.' },
+      { l: 15, h: '从', p: 'cóng', ru: 'из; от; с', comp: '人 + 人', ex: '从西安回北京。— Из Сианя обратно в Пекин.' },
+      { l: 15, h: '非常', p: 'fēicháng', ru: 'очень; чрезвычайно', comp: '非 + 常', ex: '发展得非常快。— Развивается очень быстро.' },
+      { l: 15, h: '次', p: 'cì', ru: 'раз (сч. сл.)', comp: '冫 + 欠', ex: '这次。— В этот раз.' },
+      { l: 15, h: '参观', p: 'cānguān', ru: 'посещать (музей, место)', comp: '参 + 观', ex: '参观兵马俑。— Посетить терракотовую армию.' },
+      { l: 15, h: '兵马俑', p: 'bīngmǎyǒng', ru: 'терракотовая армия', comp: '兵+马+俑', ex: '参观兵马俑。— Посетить терракотовую армию.' },
+      { l: 15, h: '明信片', p: 'míngxìnpiàn', ru: 'открытка', comp: '明+信+片', ex: '买明信片。— Купить открытки.' },
+      { l: 15, h: '信', p: 'xìn', ru: 'письмо', comp: '亻 + 言', ex: '写信。— Писать письмо.' },
+      { l: 15, h: '该', p: 'gāi', ru: 'пора; очередь; следует', comp: '讠 + 亥', ex: '该你了。— Твоя очередь.' },
+      { l: 15, h: '工作人员', p: 'gōngzuò rényuán', ru: 'работник; сотрудник', comp: '工作+人员', ex: '银行工作人员。— Сотрудник банка.' },
+      { l: 15, h: '千', p: 'qiān', ru: 'тысяча', comp: '独体字', ex: '五千。— Пять тысяч.' },
+      { l: 15, h: '数', p: 'shǔ', ru: 'считать; пересчитывать', comp: '米+女+攵', ex: '请数一数。— Пересчитайте, пожалуйста.' },
+      { l: 15, h: '王府井', p: 'Wángfǔjǐng', ru: 'улица Ванфуцзин', comp: 'собств.', ex: '去王府井买东西。— Пойти на Ванфуцзин.' },
+      { l: 15, h: '西安', p: 'Xī\'ān', ru: 'город Сиань', comp: 'собств.', ex: '去西安旅行。— Поехать в Сиань.' },
+      { l: 15, h: '好久不见', p: 'hǎojiǔ bú jiàn', ru: 'давно не виделись!', comp: '好久+不见', ex: '林娜，好久不见！— Линь На, давно не виделись!' },
+      { l: 15, h: '发展', p: 'fāzhǎn', ru: 'развиваться', comp: '发 + 展', ex: '发展得非常快。— Развивается очень быстро.' },
+      { l: 15, h: '快', p: 'kuài', ru: 'быстрый; быстро', comp: '忄 + 夬', ex: '说得很快。— Говорит очень быстро.' },
+      { l: 15, h: '话', p: 'huà', ru: 'речь; язык; слова', comp: '讠 + 舌', ex: '上海话。— Шанхайский диалект.' },
+      { l: 15, h: '普通话', p: 'pǔtōnghuà', ru: 'путунхуа', comp: '普+通+话', ex: '说普通话。— Говорить на путунхуа.' },
+      { l: 15, h: '年轻', p: 'niánqīng', ru: 'молодой', comp: '年 + 轻', ex: '年轻人。— Молодёжь.' },
+      { l: 15, h: '流利', p: 'liúlì', ru: 'беглый; свободно', comp: '流 + 利', ex: '英语说得很流利。— Говорит по-английски бегло.' },
+      { l: 15, h: '懂', p: 'dǒng', ru: 'понимать', comp: '忄 + 董', ex: '我不懂。— Я не понимаю.' },
+      { l: 15, h: '就', p: 'jiù', ru: 'именно; как раз', comp: '京 + 尤', ex: '就是他。— Это именно он.' },
+      { l: 15, h: '美元', p: 'měiyuán', ru: 'доллар США (доп.)', comp: '美 + 元', ex: '换美元。— Менять доллары.' },
+      { l: 15, h: '欧元', p: 'ōuyuán', ru: 'евро (доп.)', comp: '欧 + 元', ex: '200欧元。— 200 евро.' },
+      { l: 15, h: '加元', p: 'jiāyuán', ru: 'канадский доллар (доп.)', comp: '加 + 元', ex: '换加元。— Менять канадские доллары.' },
+      { l: 15, h: '汇率', p: 'huìlǜ', ru: 'валютный курс (доп.)', comp: '汇 + 率', ex: '今天的汇率。— Сегодняшний курс.' },
+      { l: 15, h: '现金', p: 'xiànjīn', ru: 'наличные (доп.)', comp: '现 + 金', ex: '换现金。— Получить наличные.' },
+      { l: 15, h: '信用卡', p: 'xìnyòngkǎ', ru: 'кредитная карта (доп.)', comp: '信+用+卡', ex: '用信用卡。— Оплатить картой.' },
+      { l: 15, h: '城市', p: 'chéngshì', ru: 'город (доп.)', comp: '城 + 市', ex: '大城市。— Большой город.' },
+      { l: 15, h: '地方', p: 'dìfang', ru: 'место (доп.)', comp: '地 + 方', ex: '有名的地方。— Известное место.' },
+      { l: 15, h: '儿子', p: 'érzi', ru: 'сын (доп.)', comp: '儿 + 子', ex: '他儿子。— Его сын.' },
+      { l: 15, h: '菜', p: 'cài', ru: 'блюдо; овощи (доп.)', comp: '艹 + 采', ex: '上海菜。— Шанхайская кухня.' },
+      // Урок 16 (основные и доп.)
+      { l: 16, h: '把', p: 'bǎ', ru: 'предлог-выноситель объекта', comp: '扌 + 巴', ex: '我把这事儿忘了。— Я забыл об этом деле.' },
+      { l: 16, h: '忘', p: 'wàng', ru: 'забывать', comp: '亡 + 心', ex: '别忘了！— Не забудь!' },
+      { l: 16, h: '图书馆', p: 'túshūguǎn', ru: 'библиотека', comp: '图+书+馆', ex: '去图书馆借书。— Пойти в библиотеку за книгами.' },
+      { l: 16, h: '办公室', p: 'bàngōngshì', ru: 'офис; кабинет', comp: '办+公+室', ex: '在三楼办公室。— В кабинете на 3 этаже.' },
+      { l: 16, h: '先', p: 'xiān', ru: 'сначала', comp: '独体字', ex: '先填一张表。— Сначала заполните бланк.' },
+      { l: 16, h: '借书证', p: 'jièshūzhèng', ru: 'читательский билет', comp: '借+书+证', ex: '办借书证。— Оформить читательский билет.' },
+      { l: 16, h: '借', p: 'jiè', ru: 'брать взаймы / в библиотеке', comp: '亻 + 昔', ex: '借书。— Брать книги.' },
+      { l: 16, h: '一会儿', p: 'yíhuìr', ru: 'немного; через минуту', comp: '一+会+儿', ex: '一会儿下来。— Скоро спущусь.' },
+      { l: 16, h: '带', p: 'dài', ru: 'приносить; брать с собой', comp: '独体字', ex: '带照片。— Принести фото.' },
+      { l: 16, h: '填', p: 'tián', ru: 'заполнять', comp: '土 + 真', ex: '填表。— Заполнить анкету.' },
+      { l: 16, h: '表', p: 'biǎo', ru: 'бланк; таблица', comp: '独体字', ex: '一张表。— Один бланк.' },
+      { l: 16, h: '拿', p: 'ná', ru: 'брать; держать', comp: '合 + 手', ex: '拿一张表来。— Возьми бланк.' },
+      { l: 16, h: '慢', p: 'màn', ru: 'медленный; медленно', comp: '忄 + 曼', ex: '写得太慢。— Пишу слишком медленно.' },
+      { l: 16, h: '生活', p: 'shēnghuó', ru: 'жизнь; жить', comp: '生 + 活', ex: '在中国生活。— Жить в Китае.' },
+      { l: 16, h: '自己', p: 'zìjǐ', ru: 'сам; себя', comp: '自 + 己', ex: '你自己写。— Напиши сам.' },
+      { l: 16, h: '姓名', p: 'xìngmíng', ru: 'фамилия и имя', comp: '姓 + 名', ex: '填姓名。— Заполнить ФИО.' },
+      { l: 16, h: '性别', p: 'xìngbié', ru: 'пол', comp: '性 + 别', ex: '性别：男。— Пол: мужской.' },
+      { l: 16, h: '职业', p: 'zhíyè', ru: 'профессия', comp: '职 + 业', ex: '什么职业？— Какая профессия?' },
+      { l: 16, h: '交', p: 'jiāo', ru: 'сдавать; отдавать', comp: '亠 + 父', ex: '交表。— Сдать бланк.' },
+      { l: 16, h: '长', p: 'cháng', ru: 'длинный; долгий', comp: '独体字', ex: '多长时间？— Как долго?' },
+      { l: 16, h: '考试', p: 'kǎoshì', ru: 'экзамен; сдавать экзамен', comp: '考 + 试', ex: '口语考试。— Устный экзамен.' },
+      { l: 16, h: '不错', p: 'búcuò', ru: 'неплохой; неплохо', comp: '不 + 错', ex: '考得不错。— Сдал неплохо.' },
+      { l: 16, h: '翻译', p: 'fānyì', ru: 'переводить; перевод', comp: '翻 + 译', ex: '翻译课文。— Переводить текст.' },
+      { l: 16, h: '新', p: 'xīn', ru: 'новый', comp: '亲 + 斤', ex: '新课本。— Новый учебник.' },
+      { l: 16, h: '课本', p: 'kèběn', ru: 'учебник', comp: '课 + 本', ex: '汉语课本。— Учебник китайского.' },
+      { l: 16, h: '出', p: 'chū', ru: 'выходить', comp: '独体字', ex: '从这儿出去。— Выйти отсюда.' },
+      { l: 16, h: '还', p: 'huán', ru: 'возвращать', comp: '不 + 辶', ex: '还书。— Вернуть книги.' },
+      { l: 16, h: '过期', p: 'guòqī', ru: 'просрочить', comp: '过 + 期', ex: '您的书过期了。— Ваши книги просрочены.' },
+      { l: 16, h: '罚款', p: 'fákuǎn', ru: 'штраф; штрафовать', comp: '罚 + 款', ex: '交罚款。— Заплатить штраф.' },
+      { l: 16, h: '电脑', p: 'diànnǎo', ru: 'компьютер', comp: '电 + 脑', ex: '用电脑查。— Проверить на компьютере.' },
+      { l: 16, h: '查', p: 'chá', ru: 'проверять; искать в словаре', comp: '木 + 旦', ex: '查生词。— Искать новые слова.' },
+      { l: 16, h: '实用', p: 'shíyòng', ru: 'практический', comp: '实 + 用', ex: '新实用汉语课本。— НПККЯ.' },
+      { l: 16, h: '阅览室', p: 'yuèlǎnshì', ru: 'читальный зал (доп.)', comp: '阅+览+室', ex: '去阅览室。— Пойти в читальный зал.' },
+      { l: 16, h: '杂志', p: 'zázhì', ru: 'журнал (доп.)', comp: '杂 + 志', ex: '看杂志。— Читать журнал.' },
+      { l: 16, h: '钥匙', p: 'yàoshi', ru: 'ключ (доп.)', comp: '钥 + 匙', ex: '房间的钥匙。— Ключ от комнаты.' },
+      { l: 16, h: '续借', p: 'xùjiè', ru: 'продлить книгу (доп.)', comp: '续 + 借', ex: '续借一个月。— Продлить на месяц.' },
+      { l: 16, h: '年龄', p: 'niánlíng', ru: 'возраст (доп.)', comp: '年 + 龄', ex: '填年龄。— Указать возраст.' },
+      // Урок 17 (основные и доп.)
+      { l: 17, h: '旗袍', p: 'qípáo', ru: 'ципао (традиц. платье)', comp: '旗 + 袍', ex: '这件旗袍很漂亮。— Это ципао очень красивое.' },
+      { l: 17, h: '比', p: 'bǐ', ru: 'чем (для сравнения)', comp: '匕 + 匕', ex: '这件比那件贵。— Эта дороже той.' },
+      { l: 17, h: '卖', p: 'mài', ru: 'продавать', comp: '十 + 买', ex: '哪儿卖中式衣服？— Где продают китайскую одежду?' },
+      { l: 17, h: '中式', p: 'zhōngshì', ru: 'в китайском стиле', comp: '中 + 式', ex: '中式衣服。— Китайская одежда.' },
+      { l: 17, h: '已经', p: 'yǐjīng', ru: 'уже', comp: '已 + 经', ex: '已经二十年了。— Уже прошло 20 лет.' },
+      { l: 17, h: '商店', p: 'shāngdiàn', ru: 'магазин', comp: '商 + 店', ex: '小商店。— Маленький магазин.' },
+      { l: 17, h: '极了', p: 'jíle', ru: 'чрезвычайно; очень', comp: '极 + 了', ex: '漂亮极了！— Невероятно красиво!' },
+      { l: 17, h: '一定', p: 'yídìng', ru: 'обязательно; непременно', comp: '一 + 定', ex: '一定很帅。— Обязательно будет стильно.' },
+      { l: 17, h: '差', p: 'chà', ru: 'плохой; уступать', comp: '羊 + 工', ex: '不一定差。— Необязательно хуже.' },
+      { l: 17, h: '开始', p: 'kāishǐ', ru: 'начинать', comp: '开 + 始', ex: '从下星期开始。— Со следующей недели.' },
+      { l: 17, h: '太极拳', p: 'tàijíquán', ru: 'тайцзицюань', comp: '太+极+拳', ex: '打太极拳。— Заниматься тайцзицюань.' },
+      { l: 17, h: '套', p: 'tào', ru: 'комплект (сч. сл.)', comp: '大 + 长', ex: '一套西服。— Костюм.' },
+      { l: 17, h: '帅', p: 'shuài', ru: 'стильный; красивый (о мужчине)', comp: '刂 + 巾', ex: '很帅。— Очень стильный.' },
+      { l: 17, h: '颜色', p: 'yánsè', ru: 'цвет', comp: '颜 + 色', ex: '什么颜色的？— Какого цвета?' },
+      { l: 17, h: '黑', p: 'hēi', ru: 'чёрный', comp: '里 + 灬', ex: '黑衣服。— Чёрная одежда.' },
+      { l: 17, h: '红', p: 'hóng', ru: 'красный', comp: '纟 + 工', ex: '红旗袍。— Красное ципао.' },
+      { l: 17, h: '白', p: 'bái', ru: 'белый', comp: '独体字', ex: '白衬衫。— Белая рубашка.' },
+      { l: 17, h: '便宜', p: 'piányi', ru: 'дешёвый', comp: '便 + 宜', ex: '不太便宜。— Не слишком дёшево.' },
+      { l: 17, h: '公园', p: 'gōngyuán', ru: 'парк', comp: '公 + 园', ex: '去公园走走。— Погулять в парке.' },
+      { l: 17, h: '走', p: 'zǒu', ru: 'идти; ходить', comp: '土 + 止', ex: '走得很快。— Идёт очень быстро.' },
+      { l: 17, h: '小时', p: 'xiǎoshí', ru: 'час', comp: '小 + 时', ex: '两个小时。— Два часа.' },
+      { l: 17, h: '衬衫', p: 'chènshān', ru: 'рубашка', comp: '衤+寸 / 衤+彡', ex: '一件衬衫。— Одна рубашка.' },
+      { l: 17, h: '绿', p: 'lǜ', ru: 'зелёный', comp: '纟 + 录', ex: '绿的。— Зелёное.' },
+      { l: 17, h: '样子', p: 'yàngzi', ru: 'вид; фасон', comp: '样 + 子', ex: '样子很好。— Фасон хороший.' },
+      { l: 17, h: '售货员', p: 'shòuhuòyuán', ru: 'продавец', comp: '售+货+员', ex: '请问售货员。— Спросить продавца.' },
+      { l: 17, h: '试', p: 'shì', ru: 'примерять; пробовать', comp: '讠 + 式', ex: '可以试一试。— Можно примерить.' },
+      { l: 17, h: '觉得', p: 'juéde', ru: 'считать; казаться', comp: '觉 + 得', ex: '我觉得很大。— Мне кажется, великовато.' },
+      { l: 17, h: '合适', p: 'héshì', ru: 'подходящий', comp: '合 + 适', ex: '这件很合适。— Эта очень подходит.' },
+      { l: 17, h: '短', p: 'duǎn', ru: 'короткий', comp: '矢 + 豆', ex: '太短了。— Слишком коротко.' },
+      { l: 17, h: '公分', p: 'gōngfēn', ru: 'сантиметр', comp: '公 + 分', ex: '长两公分。— Длиннее на 2 см.' },
+      { l: 17, h: '麻烦', p: 'máfan', ru: 'беспокоить; хлопотный', comp: '麻 + 烦', ex: '太麻烦您了。— Извините за беспокойство.' },
+      { l: 17, h: '丝绸', p: 'sīchóu', ru: 'шёлк', comp: '丝 + 绸', ex: '丝绸的。— Шёлковый.' },
+      { l: 17, h: '西服', p: 'xīfú', ru: 'костюм (европ.)', comp: '西 + 服', ex: '穿西服。— Носить костюм.' },
+      { l: 17, h: '双', p: 'shuāng', ru: 'пара (сч. сл.) (доп.)', comp: '又 + 又', ex: '一双鞋。— Пара туфель.' },
+      { l: 17, h: '鞋', p: 'xié', ru: 'обувь; туфли (доп.)', comp: '革 + 圭', ex: '买鞋。— Купить обувь.' },
+      { l: 17, h: '打折', p: 'dǎzhé', ru: 'делать скидку (доп.)', comp: '打 + 折', ex: '打九折。— Скидка 10%.' },
+      { l: 17, h: '裤子', p: 'kùzi', ru: 'брюки (доп.)', comp: '衤+库 / 子', ex: '一条裤子。— Одни брюки.' },
+      // Урок 18 (основные и доп.)
+      { l: 18, h: '记', p: 'jì', ru: 'запоминать; помнить', comp: '讠 + 己', ex: '我记错了。— Я неправильно запомнил.' },
+      { l: 18, h: '错', p: 'cuò', ru: 'неправильный; ошибаться', comp: '钅 + 昔', ex: '写错了。— Написал с ошибкой.' },
+      { l: 18, h: '包裹', p: 'bāoguǒ', ru: 'посылка', comp: '包 + 裹', ex: '寄这个包裹。— Отправить эту посылку.' },
+      { l: 18, h: '些', p: 'xiē', ru: 'несколько; некоторые', comp: '此 + 二', ex: '这些书。— Эти книги.' },
+      { l: 18, h: '英文', p: 'Yīngwén', ru: 'английский язык', comp: '英 + 文', ex: '英文书。— Книга на английском.' },
+      { l: 18, h: '词典', p: 'cídiǎn', ru: 'словарь', comp: '词 + 典', ex: '一本大词典。— Большой словарь.' },
+      { l: 18, h: '旧', p: 'jiù', ru: 'старый (о вещах)', comp: '丨 + 日', ex: '旧词典。— Старый словарь.' },
+      { l: 18, h: '往', p: 'wǎng', ru: 'по направлению к; в', comp: '彳 + 主', ex: '往哪儿寄？— Куда отправлять?' },
+      { l: 18, h: '航空', p: 'hángkōng', ru: 'авиапочта', comp: '航 + 空', ex: '寄航空。— Отправить авиапочтой.' },
+      { l: 18, h: '海运', p: 'hǎiyùn', ru: 'морская доставка', comp: '海 + 运', ex: '寄海运。— Отправить морем.' },
+      { l: 18, h: '邮费', p: 'yóufèi', ru: 'почтовый сбор', comp: '邮 + 费', ex: '多少邮费？— Сколько стоит пересылка?' },
+      { l: 18, h: '取', p: 'qǔ', ru: 'забирать; получать', comp: '耳 + 又', ex: '取包裹。— Забрать посылку.' },
+      { l: 18, h: '通知单', p: 'tōngzhīdān', ru: 'извещение', comp: '通知 + 单', ex: '包裹通知单。— Извещение о посылке.' },
+      { l: 18, h: '海关', p: 'hǎiguān', ru: 'таможня', comp: '海 + 关', ex: '去海关取。— Забрать на таможне.' },
+      { l: 18, h: '别', p: 'bié', ru: 'не (запрет / совет)', comp: '另 + 刂', ex: '别忘了！— Не забудь!' },
+      { l: 18, h: '护照', p: 'hùzhào', ru: 'паспорт', comp: '护 + 照', ex: '别忘了带护照。— Не забудьте паспорт.' },
+      { l: 18, h: '客气', p: 'kèqi', ru: 'вежливый', comp: '客 + 气', ex: '不客气。— Не за что.' },
+      { l: 18, h: '路', p: 'lù', ru: 'дорога; маршрут', comp: '足 + 各', ex: '803路。— Маршрут 803.' },
+      { l: 18, h: '公共汽车', p: 'gōnggòng qìchē', ru: 'автобус', comp: '公共+汽车', ex: '坐803路公共汽车。— Сесть на автобус 803.' },
+      { l: 18, h: '经过', p: 'jīngguò', ru: 'проходить через', comp: '经 + 过', ex: '经过前门。— Проходит через Цяньмэнь.' },
+      { l: 18, h: '好像', p: 'hǎoxiàng', ru: 'кажется; похоже', comp: '好 + 像', ex: '好像是前门。— Кажется, это Цяньмэнь.' },
+      { l: 18, h: '咱们', p: 'zánmen', ru: 'мы с вами', comp: '咱 + 们', ex: '咱们先上去。— Давайте сначала сядем.' },
+      { l: 18, h: '售票员', p: 'shòupiàoyuán', ru: 'кондуктор', comp: '售+票+员', ex: '买票。— Купить билет.' },
+      { l: 18, h: '票', p: 'piào', ru: 'билет', comp: '覀 + 示', ex: '车票。— Билет на транспорт.' },
+      { l: 18, h: '大家', p: 'dàjiā', ru: 'все', comp: '大 + 家', ex: '大家好！— Всем привет!' },
+      { l: 18, h: '站', p: 'zhàn', ru: 'остановка; станция', comp: '立 + 占', ex: '下一站。— Следующая остановка.' },
+      { l: 18, h: '乘客', p: 'chéngkè', ru: 'пассажир', comp: '乘 + 客', ex: '下车的乘客。— Выходящие пассажиры.' },
+      { l: 18, h: '地铁', p: 'dìtiě', ru: 'метро', comp: '地 + 铁', ex: '换地铁。— Пересесть на метро.' },
+      { l: 18, h: '放心', p: 'fàngxīn', ru: 'не волноваться', comp: '放 + 心', ex: '你放心吧！— Не переживай!' },
+      { l: 18, h: '糟糕', p: 'zāogāo', ru: 'плохо дело; кошмар', comp: '糟 + 糕', ex: '糟糕，忘了！— Кошмар, забыл!' },
+      { l: 18, h: '邮票', p: 'yóupiào', ru: 'марка (доп.)', comp: '邮 + 票', ex: '买邮票。— Купить марки.' },
+      { l: 18, h: '信封', p: 'xìnfēng', ru: 'конверт (доп.)', comp: '信 + 封', ex: '一个信封。— Один конверт.' },
+      { l: 18, h: '准备', p: 'zhǔnbèi', ru: 'готовиться (доп.)', comp: '准 + 备', ex: '准备好。— Приготовиться.' },
+      // Урок 19 (основные и доп.)
+      { l: 19, h: '中国画', p: 'Zhōngguóhuà', ru: 'китайская живопись', comp: '中+国+画', ex: '我喜欢中国画。— Я люблю китайскую живопись.' },
+      { l: 19, h: '油画', p: 'yóuhuà', ru: 'масляная живопись', comp: '油 + 画', ex: '一幅油画。— Картина маслом.' },
+      { l: 19, h: '一样', p: 'yíyàng', ru: 'одинаковый', comp: '一 + 样', ex: '跟油画不一样。— Отличается от масляной живописи.' },
+      { l: 19, h: '美术馆', p: 'měishùguǎn', ru: 'художественный музей', comp: '美+术+馆', ex: '参观美术馆。— Посетить музей искусств.' },
+      { l: 19, h: '开门', p: 'kāimén', ru: 'открывать (ся)', comp: '开 + 门', ex: '还没开门呢。— Ещё не открылся.' },
+      { l: 19, h: '画', p: 'huà', ru: 'рисовать; картина', comp: '独体字', ex: '画马。— Рисовать лошадь.' },
+      { l: 19, h: '老', p: 'lǎo', ru: 'старый; опытный', comp: '耂 + 匕', ex: '老画家。— Опытный художник.' },
+      { l: 19, h: '画家', p: 'huàjiā', ru: 'художник', comp: '画 + 家', ex: '大画家。— Великий художник.' },
+      { l: 19, h: '不敢当', p: 'bù gǎndāng', ru: 'не достоин такой чести', comp: '不+敢+当', ex: '哪里，不敢当。— Что вы, не стою похвалы.' },
+      { l: 19, h: '爱好', p: 'àihào', ru: 'хобби; увлекаться', comp: '爱 + 好', ex: '你有什么爱好？— Какое у тебя хобби?' },
+      { l: 19, h: '唱', p: 'chàng', ru: 'петь', comp: '口 + 昌', ex: '唱京剧。— Петь пекинскую оперу.' },
+      { l: 19, h: '马马虎虎', p: 'mǎmahūhū', ru: 'так себе; средне', comp: '马+马+虎+虎', ex: '画得马马虎虎。— Рисую так себе.' },
+      { l: 19, h: '幅', p: 'fú', ru: 'сч. сл. для картин', comp: '巾 + 畐', ex: '一幅画。— Одна картина.' },
+      { l: 19, h: '电梯', p: 'diàntī', ru: 'лифт', comp: '电 + 梯', ex: '坐电梯上楼。— Подняться на лифте.' },
+      { l: 19, h: '开玩笑', p: 'kāi wánxiào', ru: 'шутить', comp: '开+玩笑', ex: '别开玩笑。— Не шути.' },
+      { l: 19, h: '材料', p: 'cáiliào', ru: 'материал', comp: '材 + 料', ex: '画画的材料。— Материалы для рисования.' },
+      { l: 19, h: '纸', p: 'zhǐ', ru: 'бумага', comp: '纟 + 氏', ex: '一张纸。— Лист бумаги.' },
+      { l: 19, h: '布', p: 'bù', ru: 'ткань; холст', comp: '大 + 巾', ex: '油画用布。— Для масла берут холст.' },
+      { l: 19, h: '主要', p: 'zhǔyào', ru: 'главный; в основном', comp: '主 + 要', ex: '主要用墨。— В основном используют тушь.' },
+      { l: 19, h: '墨', p: 'mò', ru: 'тушь', comp: '黑 + 土', ex: '用水和墨画。— Рисовать водой и тушью.' },
+      { l: 19, h: '油彩', p: 'yóucǎi', ru: 'масляные краски', comp: '油 + 彩', ex: '用油彩画。— Рисовать масляными красками.' },
+      { l: 19, h: '别的', p: 'biéde', ru: 'другой; прочий', comp: '别 + 的', ex: '别的画家。— Другие художники.' },
+      { l: 19, h: '空白', p: 'kòngbái', ru: 'пустое пространство; пробел', comp: '空 + 白', ex: '中国画有空白。— В гохуа есть пустота.' },
+      { l: 19, h: '只', p: 'zhǐ', ru: 'только', comp: '口 + 八', ex: '只画了一匹马。— Нарисовал только одну лошадь.' },
+      { l: 19, h: '匹', p: 'pǐ', ru: 'сч. сл. для лошадей', comp: '匚 + 儿', ex: '一匹马。— Одна лошадь.' },
+      { l: 19, h: '想像', p: 'xiǎngxiàng', ru: 'воображать', comp: '想 + 像', ex: '想像一下。— Представьте себе.' },
+      { l: 19, h: '跑', p: 'pǎo', ru: 'бегать; бежать', comp: '足 + 包', ex: '跑得非常快。— Бежит очень быстро.' },
+      { l: 19, h: '风', p: 'fēng', ru: 'ветер', comp: '几 + 乂', ex: '好像有风。— Кажется, есть ветер.' },
+      { l: 19, h: '虾', p: 'xiā', ru: 'креветка', comp: '虫 + 下', ex: '齐白石的虾。— Креветки Ци Байши.' },
+      { l: 19, h: '游', p: 'yóu', ru: 'плавать', comp: '氵+方+子', ex: '游来游去。— Плавают туда-сюда.' },
+      { l: 19, h: '骑', p: 'qí', ru: 'ездить верхом / на вело (доп.)', comp: '马 + 奇', ex: '骑自行车。— Ездить на велосипеде.' },
+      { l: 19, h: '自行车', p: 'zìxíngchē', ru: 'велосипед (доп.)', comp: '自+行+车', ex: '骑自行车去。— Поехать на велосипеде.' },
+      { l: 19, h: '书法', p: 'shūfǎ', ru: 'каллиграфия (доп.)', comp: '书 + 法', ex: '中国书法。— Китайская каллиграфия.' },
+      { l: 19, h: '节目', p: 'jiémù', ru: 'программа; передача (доп.)', comp: '节 + 目', ex: '看什么节目？— Какую передачу смотришь?' },
+      { l: 19, h: '钢琴', p: 'gāngqín', ru: 'пианино; рояль (доп.)', comp: '钢 + 琴', ex: '学钢琴。— Учиться играть на пианино.' },
+      // Урок 20 (основные и доп.)
+      { l: 20, h: '新年', p: 'xīnnián', ru: 'Новый год', comp: '新 + 年', ex: '过新年。— Отмечать Новый год.' },
+      { l: 20, h: '火锅', p: 'huǒguō', ru: 'хого (китайский самовар)', comp: '火 + 锅', ex: '去宋华家吃火锅。— Пойти к Сун Хуа есть хого.' },
+      { l: 20, h: '饭馆', p: 'fànguǎn', ru: 'ресторан; кафе', comp: '饭 + 馆', ex: '去饭馆吃饭。— Пойти в ресторан.' },
+      { l: 20, h: '因为', p: 'yīnwèi', ru: 'потому что', comp: '因 + 为', ex: '因为天气冷。— Потому что холодно.' },
+      { l: 20, h: '所以', p: 'suǒyǐ', ru: 'поэтому', comp: '所 + 以', ex: '所以常吃火锅。— Поэтому часто едят хого.' },
+      { l: 20, h: '涮羊肉', p: 'shuànyángròu', ru: 'баранина в хого', comp: '涮+羊+肉', ex: '吃涮羊肉。— Есть баранину в хого.' },
+      { l: 20, h: '热', p: 'rè', ru: 'горячий; жаркий', comp: '执 + 灬', ex: '天气很热。— Погода жаркая.' },
+      { l: 20, h: '开车', p: 'kāichē', ru: 'водить машину', comp: '开 + 车', ex: '开车去郊区。— Поехать за город на машине.' },
+      { l: 20, h: '郊区', p: 'jiāoqū', ru: 'пригород', comp: '郊 + 区', ex: '去郊区玩儿。— Поехать за город.' },
+      { l: 20, h: '或者', p: 'huòzhě', ru: 'или (в утверждении)', comp: '或 + 者', ex: '喝茶或者咖啡。— Пить чай или кофе.' },
+      { l: 20, h: '音乐会', p: 'yīnyuèhuì', ru: 'концерт', comp: '音+乐+会', ex: '听音乐会。— Пойти на концерт.' },
+      { l: 20, h: '化妆', p: 'huàzhuāng', ru: 'краситься; макияж', comp: '化 + 妆', ex: '爱化妆。— Любить краситься.' },
+      { l: 20, h: '正式', p: 'zhèngshì', ru: 'официальный; строгий', comp: '正 + 式', ex: '穿得正式一点儿。— Одеться построже.' },
+      { l: 20, h: '民乐', p: 'mínyuè', ru: 'народная музыка', comp: '民 + 乐', ex: '听中国民乐。— Слушать китайскую народную музыку.' },
+      { l: 20, h: '西方', p: 'xīfāng', ru: 'Запад', comp: '西 + 方', ex: '西方音乐。— Западная музыка.' },
+      { l: 20, h: '民族', p: 'mínzú', ru: 'народность; нация', comp: '民 + 族', ex: '民族乐器。— Народный инструмент.' },
+      { l: 20, h: '乐器', p: 'yuèqì', ru: 'музыкальный инструмент', comp: '乐 + 器', ex: '民族乐器。— Народный инструмент.' },
+      { l: 20, h: '演奏', p: 'yǎnzòu', ru: 'исполнять (музыку)', comp: '演 + 奏', ex: '用乐器演奏。— Исполнять на инструменте.' },
+      { l: 20, h: '习惯', p: 'xíguàn', ru: 'привыкнуть; привычка', comp: '习 + 惯', ex: '我已经习惯了。— Я уже привык.' },
+      { l: 20, h: '乐曲', p: 'yuèqǔ', ru: 'мелодия; произведение', comp: '乐 + 曲', ex: '有名的乐曲。— Известная мелодия.' },
+      { l: 20, h: '出租车', p: 'chūzūchē', ru: 'такси', comp: '出+租+车', ex: '坐出租车去。— Поехать на такси.' },
+      { l: 20, h: '路上', p: 'lùshang', ru: 'в дороге; на пути', comp: '路 + 上', ex: '路上的车很多。— На дороге много машин.' },
+      { l: 20, h: '花儿', p: 'huār', ru: 'цветок; цветы', comp: '花 + 儿', ex: '送花儿。— Дарить цветы.' },
+      { l: 20, h: '照相机', p: 'zhàoxiàngjī', ru: 'фотоаппарат', comp: '照+相+机', ex: '带照相机。— Взять фотоаппарат.' },
+      { l: 20, h: '旁边', p: 'pángbiān', ru: 'рядом; около', comp: '旁 + 边', ex: '在电话旁边。— Рядом с телефоном.' },
+      { l: 20, h: '出发', p: 'chūfā', ru: 'отправляться в путь', comp: '出 + 发', ex: '九点出发。— Отправиться в 9 часов.' },
+      { l: 20, h: '篇', p: 'piān', ru: 'сч. сл. для статей', comp: '竹+户+扁', ex: '一篇文章。— Одна статья.' },
+      { l: 20, h: '文章', p: 'wénzhāng', ru: 'статья', comp: '文 + 章', ex: '写一篇文章。— Написать статью.' },
+      { l: 20, h: '恭喜', p: 'gōngxǐ', ru: 'поздравляю!', comp: '恭 + 喜', ex: '恭喜恭喜！— Поздравляю!' },
+      { l: 20, h: '火车', p: 'huǒchē', ru: 'поезд', comp: '火 + 车', ex: '坐火车去南方。— Поехать на юг на поезде.' },
+      { l: 20, h: '又', p: 'yòu', ru: 'опять; снова (в прошлом)', comp: '独体字', ex: '你又来晚了。— Ты опять опоздал.' },
+      { l: 20, h: '再', p: 'zài', ru: 'ещё; снова (в будущем)', comp: '独体字', ex: '明天再来。— Приходи завтра снова.' },
+      { l: 20, h: '着急', p: 'zháojí', ru: 'волноваться; торопиться', comp: '着 + 急', ex: '别着急。— Не волнуйся.' },
+      { l: 20, h: '幸福', p: 'xìngfú', ru: 'счастливый (доп.)', comp: '幸 + 福', ex: '祝你幸福！— Счастья тебе!' },
+      { l: 20, h: '万事如意', p: 'wàn shì rú yì', ru: 'всех благ! (доп.)', comp: '万+事+如+意', ex: '新年万事如意！— Всех благ в новом году!' }
     ];
 
     // =========================================================================
@@ -466,196 +881,6 @@
         good: '因为天气冷，所以吃火锅。 / 你又来晚了。 / 明天再来。',
         bad: '明天又来。(для будущего нужно 再)'
       }
-    ];
-
-    // =========================================================================
-    // ДАННЫЕ: Лексика (Уроки 1–20)
-    // =========================================================================
-    const VOCAB = [
-      // Урок 1
-      { l: 1, h: '你好', p: 'nǐ hǎo', ru: 'привет; здравствуй', comp: '你 (ты) + 好 (хороший)', ex: '你好！— Привет!' },
-      { l: 1, h: '你', p: 'nǐ', ru: 'ты', comp: '亻 + 尔', ex: '你好吗？— Как дела?' },
-      { l: 1, h: '好', p: 'hǎo', ru: 'хороший; хорошо', comp: '女 + 子', ex: '我很好。— У меня всё хорошо.' },
-      { l: 1, h: '吗', p: 'ma', ru: 'вопросительная частица', comp: '口 + 马', ex: '你忙吗？— Ты занят?' },
-      { l: 1, h: '我', p: 'wǒ', ru: 'я', comp: '手 + 戈', ex: '我很好，你呢？— Я хорошо, а ты?' },
-      { l: 1, h: '很', p: 'hěn', ru: 'очень', comp: '彳 + 艮', ex: '我也很好。— Я тоже очень хорошо.' },
-      { l: 1, h: '呢', p: 'ne', ru: 'вопросительная частица «а...?»', comp: '口 + 尼', ex: '你呢？— А ты?' },
-      { l: 1, h: '也', p: 'yě', ru: 'тоже', comp: '独体字', ex: '我也很好。— Мне тоже хорошо.' },
-      // Урок 2
-      { l: 2, h: '忙', p: 'máng', ru: 'занятой', comp: '忄 + 亡', ex: '我不忙。— Я не занят.' },
-      { l: 2, h: '爸爸', p: 'bàba', ru: 'папа', comp: '父 + 巴', ex: '你爸爸好吗？— Как твой папа?' },
-      { l: 2, h: '妈妈', p: 'māma', ru: 'мама', comp: '女 + 马', ex: '妈妈很忙。— Мама очень занята.' },
-      { l: 2, h: '他们', p: 'tāmen', ru: 'они', comp: '他 + 们', ex: '他们都很好。— Они все хорошо.' },
-      { l: 2, h: '都', p: 'dōu', ru: 'все; всё', comp: '者 + 阝', ex: '我们都喝咖啡。— Мы все пьём кофе.' },
-      { l: 2, h: '不', p: 'bù', ru: 'не; нет', comp: '独体字', ex: '我不忙。— Я не занят.' },
-      { l: 2, h: '朋友', p: 'péngyou', ru: 'друг', comp: '月+月 / 友', ex: '他是我男朋友。— Он мой парень.' },
-      { l: 2, h: '哥哥', p: 'gēge', ru: 'старший брат', comp: '可 + 可', ex: '哥哥要咖啡。— Старший брат хочет кофе.' },
-      { l: 2, h: '要', p: 'yào', ru: 'хотеть; нужно', comp: '覀 + 女', ex: '你要咖啡吗？— Ты хочешь кофе?' },
-      { l: 2, h: '咖啡', p: 'kāfēi', ru: 'кофе', comp: '口+加 / 口+非', ex: '我喝咖啡。— Я пью кофе.' },
-      { l: 2, h: '喝', p: 'hē', ru: 'пить', comp: '口 + 曷', ex: '我们都喝咖啡。— Мы все пьём кофе.' },
-      // Урок 3
-      { l: 3, h: '她', p: 'tā', ru: 'она', comp: '女 + 也', ex: '她是中国人。— Она китаянка.' },
-      { l: 3, h: '是', p: 'shì', ru: 'быть; являться', comp: '日 + 疋', ex: '她是老师。— Она учительница.' },
-      { l: 3, h: '哪', p: 'nǎ', ru: 'какой; который', comp: '口 + 那', ex: '她是哪国人？— Из какой она страны?' },
-      { l: 3, h: '人', p: 'rén', ru: 'человек', comp: '独体字', ex: '中国人。— Китаец.' },
-      { l: 3, h: '谁', p: 'shéi', ru: 'кто', comp: '讠 + 隹', ex: '那是谁？— Кто это?' },
-      { l: 3, h: '老师', p: 'lǎoshī', ru: 'учитель', comp: '老 + 师', ex: '陈老师，您好！— Здравствуйте, учитель Чэнь!' },
-      { l: 3, h: '中国', p: 'Zhōngguó', ru: 'Китай', comp: '中 + 国', ex: '她是中国人。— Она китаянка.' },
-      { l: 3, h: '您', p: 'nín', ru: 'Вы (вежливо)', comp: '你 + 心', ex: '您是哪国人？— Из какой Вы страны?' },
-      { l: 3, h: '这', p: 'zhè', ru: 'этот; это', comp: '文 + 辶', ex: '这是我朋友。— Это мой друг.' },
-      { l: 3, h: '医生', p: 'yīshēng', ru: 'врач', comp: '医 + 生', ex: '我是医生。— Я врач.' },
-      // Урок 4
-      { l: 4, h: '认识', p: 'rènshi', ru: 'знать; познакомиться', comp: '讠+人 / 讠+只', ex: '认识你很高兴。— Рад познакомиться.' },
-      { l: 4, h: '高兴', p: 'gāoxìng', ru: 'радостный; рад', comp: '高 + 兴', ex: '我很高兴。— Я очень рад.' },
-      { l: 4, h: '可以', p: 'kěyǐ', ru: 'можно', comp: '可 + 以', ex: '可以进来吗？— Можно войти?' },
-      { l: 4, h: '请', p: 'qǐng', ru: 'пожалуйста; приглашать', comp: '讠 + 青', ex: '请进！— Входите!' },
-      { l: 4, h: '记者', p: 'jìzhě', ru: 'журналист', comp: '记 + 者', ex: '他是记者。— Он журналист.' },
-      { l: 4, h: '请问', p: 'qǐngwèn', ru: 'скажите, пожалуйста', comp: '请 + 问', ex: '请问，您贵姓？— Подскажите, как Ваша фамилия?' },
-      { l: 4, h: '姓', p: 'xìng', ru: 'фамилия; иметь фамилию', comp: '女 + 生', ex: '我姓陆。— Моя фамилия Лу.' },
-      { l: 4, h: '叫', p: 'jiào', ru: 'звать; называться', comp: '口 + 丩', ex: '我叫丁力波。— Меня зовут Дин Либо.' },
-      { l: 4, h: '学生', p: 'xuésheng', ru: 'студент', comp: '学 + 生', ex: '我是学生。— Я студент.' },
-      { l: 4, h: '什么', p: 'shénme', ru: 'что; какой', comp: '什 + 么', ex: '你姓什么？— Какая у тебя фамилия?' },
-      { l: 4, h: '学习', p: 'xuéxí', ru: 'учить; изучать', comp: '学 + 习', ex: '我学习汉语。— Я изучаю китайский.' },
-      { l: 4, h: '汉语', p: 'Hànyǔ', ru: 'китайский язык', comp: '汉 + 语', ex: '我学习汉语。— Я учу китайский.' },
-      // Урок 5
-      { l: 5, h: '餐厅', p: 'cāntīng', ru: 'столовая; ресторан', comp: '餐 + 厅', ex: '餐厅在哪儿？— Где столовая?' },
-      { l: 5, h: '在', p: 'zài', ru: 'находиться; в', comp: '土 + 才', ex: '她不在。— Её нет.' },
-      { l: 5, h: '哪儿', p: 'nǎr', ru: 'где; куда', comp: '哪 + 儿', ex: '她在哪儿？— Где она?' },
-      { l: 5, h: '宿舍', p: 'sùshè', ru: 'общежитие', comp: '宿 + 舍', ex: '这是宿舍。— Это общежитие.' },
-      { l: 5, h: '坐', p: 'zuò', ru: 'сидеть; садиться', comp: '人+人+土', ex: '请坐。— Садитесь.' },
-      { l: 5, h: '谢谢', p: 'xièxie', ru: 'спасибо', comp: '讠 + 射', ex: '谢谢您！— Спасибо Вам!' },
-      { l: 5, h: '对不起', p: 'duìbuqǐ', ru: 'извините', comp: '对+不+起', ex: '对不起，我不知道。— Извините, я не знаю.' },
-      { l: 5, h: '知道', p: 'zhīdào', ru: 'знать', comp: '知 + 道', ex: '我不知道。— Я не знаю.' },
-      { l: 5, h: '没关系', p: 'méi guānxi', ru: 'ничего страшного', comp: '没+关+系', ex: '没关系。— Не за что / ничего.' },
-      { l: 5, h: '再见', p: 'zàijiàn', ru: 'до свидания', comp: '再 + 见', ex: '再见！— Пока!' },
-      // Урок 6
-      { l: 6, h: '去', p: 'qù', ru: 'идти; ехать', comp: '土 + 厶', ex: '我们去游泳。— Пойдём плавать.' },
-      { l: 6, h: '游泳', p: 'yóuyǒng', ru: 'плавать', comp: '氵+方+子 / 氵+永', ex: '我们去游泳，好吗？— Пойдём поплаваем?' },
-      { l: 6, h: '昨天', p: 'zuótiān', ru: 'вчера', comp: '昨 + 天', ex: '昨天的京剧怎么样？— Как вчерашняя опера?' },
-      { l: 6, h: '京剧', p: 'jīngjù', ru: 'пекинская опера', comp: '京 + 剧', ex: '看京剧。— Смотреть пекинскую оперу.' },
-      { l: 6, h: '怎么样', p: 'zěnmeyàng', ru: 'как; какой', comp: '怎+么+样', ex: '怎么样？— Ну как?' },
-      { l: 6, h: '有意思', p: 'yǒu yìsi', ru: 'интересный', comp: '有+意+思', ex: '很有意思。— Очень интересно.' },
-      { l: 6, h: '今天', p: 'jīntiān', ru: 'сегодня', comp: '今 + 天', ex: '今天天气很好。— Сегодня хорошая погода.' },
-      { l: 6, h: '天气', p: 'tiānqì', ru: 'погода', comp: '天 + 气', ex: '天气很好。— Погода отличная.' },
-      { l: 6, h: '现在', p: 'xiànzài', ru: 'сейчас', comp: '现 + 在', ex: '现在去，可以吗？— Можно пойти сейчас?' },
-      { l: 6, h: '明天', p: 'míngtiān', ru: 'завтра', comp: '明 + 天', ex: '明天见！— До завтра!' },
-      { l: 6, h: '时间', p: 'shíjiān', ru: 'время', comp: '时 + 间', ex: '你有时间吗？— У тебя есть время?' },
-      { l: 6, h: '说', p: 'shuō', ru: 'говорить', comp: '讠 + 兑', ex: '请再说一遍。— Повторите ещё раз.' },
-      // Урок 7
-      { l: 7, h: '开学', p: 'kāixué', ru: 'начало учёбы', comp: '开 + 学', ex: '明天开学。— Завтра начинается учёба.' },
-      { l: 7, h: '看', p: 'kàn', ru: 'смотреть; читать', comp: '手 + 目', ex: '你看！— Смотри!' },
-      { l: 7, h: '问', p: 'wèn', ru: 'спрашивать', comp: '门 + 口', ex: '我问一下。— Я спрошу.' },
-      { l: 7, h: '一下', p: 'yíxià', ru: 'немного; разок', comp: '一 + 下', ex: '介绍一下。— Представлю.' },
-      { l: 7, h: '学院', p: 'xuéyuàn', ru: 'институт', comp: '学 + 院', ex: '语言学院。— Институт языков.' },
-      { l: 7, h: '名片', p: 'míngpiàn', ru: 'визитка', comp: '名 + 片', ex: '这是我的名片。— Вот моя визитка.' },
-      { l: 7, h: '教授', p: 'jiàoshòu', ru: 'профессор', comp: '教 + 授', ex: '张教授。— Профессор Чжан.' },
-      { l: 7, h: '介绍', p: 'jièshào', ru: 'представлять; знакомить', comp: '介 + 绍', ex: '我来介绍一下。— Я представлю.' },
-      { l: 7, h: '名字', p: 'míngzi', ru: 'имя', comp: '名 + 字', ex: '你叫什么名字？— Как тебя зовут?' },
-      { l: 7, h: '专业', p: 'zhuānyè', ru: 'специальность', comp: '专 + 业', ex: '你学习什么专业？— Какая у тебя специальность?' },
-      // Урок 8
-      { l: 8, h: '家', p: 'jiā', ru: 'семья; дом', comp: '宀 + 豕', ex: '你们家有几口人？— Сколько человек в вашей семье?' },
-      { l: 8, h: '几', p: 'jǐ', ru: 'сколько (до 10)', comp: '独体字', ex: '几口人？— Сколько человек?' },
-      { l: 8, h: '口', p: 'kǒu', ru: 'рот; счётное слово для семьи', comp: '独体字', ex: '四口人。— Четыре человека.' },
-      { l: 8, h: '照片', p: 'zhàopiàn', ru: 'фотография', comp: '照 + 片', ex: '这是我们的照片。— Это наше фото.' },
-      { l: 8, h: '和', p: 'hé', ru: 'и; с', comp: '禾 + 口', ex: '爸爸和妈妈。— Папа и мама.' },
-      { l: 8, h: '两', p: 'liǎng', ru: 'два (со счётными словами)', comp: '独体字', ex: '两个弟弟。— Два младших брата.' },
-      { l: 8, h: '还', p: 'hái', ru: 'ещё', comp: '不 + 辶', ex: '还有谁？— Кто ещё?' },
-      { l: 8, h: '多少', p: 'duōshao', ru: 'сколько', comp: '多 + 少', ex: '多少学生？— Сколько студентов?' },
-      { l: 8, h: '喜欢', p: 'xǐhuan', ru: 'нравиться; любить', comp: '喜 + 欢', ex: '我很喜欢汉语。— Мне очень нравится китайский.' },
-      // Урок 9
-      { l: 9, h: '今年', p: 'jīnnián', ru: 'этот год', comp: '今 + 年', ex: '他今年二十岁。— Ему в этом году 20 лет.' },
-      { l: 9, h: '岁', p: 'suì', ru: 'год (возраста)', comp: '山 + 夕', ex: '二十岁。— 20 лет.' },
-      { l: 9, h: '星期', p: 'xīngqī', ru: 'неделя', comp: '星 + 期', ex: '今天星期几？— Какой сегодня день недели?' },
-      { l: 9, h: '生日', p: 'shēngrì', ru: 'день рождения', comp: '生 + 日', ex: '祝你生日快乐！— С днём рождения!' },
-      { l: 9, h: '快乐', p: 'kuàilè', ru: 'счастливый; весёлый', comp: '快 + 乐', ex: '生日快乐！— С днём рождения!' },
-      { l: 9, h: '吃', p: 'chī', ru: 'есть; кушать', comp: '口 + 乞', ex: '吃蛋糕。— Есть торт.' },
-      { l: 9, h: '买', p: 'mǎi', ru: 'покупать', comp: '乛 + 头', ex: '我买一个大蛋糕。— Я куплю большой торт.' },
-      // Урок 10
-      { l: 10, h: '光盘', p: 'guāngpán', ru: 'диск (CD/DVD)', comp: '光 + 盘', ex: '我买光盘。— Я покупаю диск.' },
-      { l: 10, h: '送', p: 'sòng', ru: 'дарить; провожать', comp: '关 + 辶', ex: '送你一本书。— Дарю тебе книгу.' },
-      { l: 10, h: '给', p: 'gěi', ru: 'давать; для', comp: '纟 + 合', ex: '给你钱。— Даю тебе деньги.' },
-      { l: 10, h: '多少钱', p: 'duōshao qián', ru: 'сколько стоит', comp: '多+少+钱', ex: '这个多少钱？— Сколько это стоит?' },
-      // Урок 11
-      { l: 11, h: '会', p: 'huì', ru: 'уметь (научился)', comp: '人 + 云', ex: '我会说一点儿汉语。— Я немного умею говорить по-китайски.' },
-      { l: 11, h: '能', p: 'néng', ru: 'мочь; способен', comp: '厶+月+匕', ex: '你能来吗？— Ты сможешь прийти?' },
-      { l: 11, h: '应该', p: 'yīnggāi', ru: 'должен; следует', comp: '应 + 该', ex: '你应该休息。— Тебе следует отдохнуть.' },
-      { l: 11, h: '教', p: 'jiāo', ru: 'преподавать; учить', comp: '孝 + 攵', ex: '他教我们汉语。— Он учит нас китайскому.' },
-      // Урок 12
-      { l: 12, h: '舒服', p: 'shūfu', ru: 'удобный; комфортный', comp: '舒 + 服', ex: '我全身都不舒服。— Мне везде нехорошо.' },
-      { l: 12, h: '还是', p: 'háishi', ru: 'или (в вопросе)', comp: '还 + 是', ex: '你喝咖啡还是茶？— Ты будешь кофе или чай?' },
-      { l: 12, h: '想', p: 'xiǎng', ru: 'хотеть; думать', comp: '相 + 心', ex: '我想去看电影。— Я хочу пойти в кино.' },
-      { l: 12, h: '愿意', p: 'yuànyì', ru: 'быть готовым; желать', comp: '愿 + 意', ex: '我愿意帮你。— Я готов тебе помочь.' },
-      // Урок 13
-      { l: 13, h: '漂亮', p: 'piàoliang', ru: 'красивый', comp: '漂 + 亮', ex: '一个漂亮的姑娘。— Красивая девушка.' },
-      { l: 13, h: '常常', p: 'chángcháng', ru: 'часто', comp: '常 + 常', ex: '我常常去图书馆。— Я часто хожу в библиотеку.' },
-      { l: 13, h: '了', p: 'le', ru: 'частица завершения', comp: '独体字', ex: '我买了一本书。— Я купил книгу.' },
-      { l: 13, h: '可能', p: 'kěnéng', ru: 'возможно; может быть', comp: '可 + 能', ex: '他可能不来。— Он, возможно, не придёт.' },
-      // Урок 14
-      { l: 14, h: '圣诞', p: 'Shèngdàn', ru: 'Рождество', comp: '圣 + 诞', ex: '祝你圣诞快乐！— С Рождеством!' },
-      { l: 14, h: '祝', p: 'zhù', ru: 'желать; поздравлять', comp: '礻 + 兄', ex: '祝你健康！— Желаю здоровья!' },
-      { l: 14, h: '健康', p: 'jiànkāng', ru: 'здоровье; здоровый', comp: '健 + 康', ex: '身体健康。— Крепкого здоровья.' },
-      // Урок 15
-      { l: 15, h: '得', p: 'de', ru: 'частица оценки действия', comp: '彳 + 旦 + 寸', ex: '你来得真早。— Ты пришёл очень рано.' },
-      { l: 15, h: '早', p: 'zǎo', ru: 'рано; доброе утро', comp: '日 + 十', ex: '林娜，早！— Доброе утро, Линь На!' },
-      { l: 15, h: '银行', p: 'yínháng', ru: 'банк', comp: '银 + 行', ex: '我去银行换钱。— Я иду в банк менять деньги.' },
-      { l: 15, h: '排队', p: 'páiduì', ru: 'стоять в очереди', comp: '排 + 队', ex: '不用排队。— Не нужно стоять в очереди.' },
-      { l: 15, h: '换', p: 'huàn', ru: 'менять; обменивать', comp: '扌 + 奂', ex: '用英镑换人民币。— Менять фунты на юани.' },
-      { l: 15, h: '人民币', p: 'rénmínbì', ru: 'юань (жэньминьби)', comp: '人+民+币', ex: '五千块人民币。— Пять тысяч юаней.' },
-      { l: 15, h: '刚', p: 'gāng', ru: 'только что', comp: '冈 + 刂', ex: '我刚从西安回来。— Я только что вернулся из Сианя.' },
-      { l: 15, h: '从', p: 'cóng', ru: 'из; от; с', comp: '人 + 人', ex: '从西安回北京。— Из Сианя обратно в Пекин.' },
-      { l: 15, h: '非常', p: 'fēicháng', ru: 'очень; чрезвычайно', comp: '非 + 常', ex: '发展得非常快。— Развивается очень быстро.' },
-      { l: 15, h: '参观', p: 'cānguān', ru: 'посещать (музей, место)', comp: '参 + 观', ex: '参观兵马俑。— Посетить терракотовую армию.' },
-      { l: 15, h: '流利', p: 'liúlì', ru: 'беглый; свободно (говорить)', comp: '流 + 利', ex: '英语说得很流利。— Говорит по-английски бегло.' },
-      { l: 15, h: '懂', p: 'dǒng', ru: 'понимать', comp: '忄 + 董', ex: '我不懂。— Я не понимаю.' },
-      // Урок 16
-      { l: 16, h: '把', p: 'bǎ', ru: 'предлог-выноситель объекта', comp: '扌 + 巴', ex: '我把这事儿忘了。— Я забыл об этом деле.' },
-      { l: 16, h: '忘', p: 'wàng', ru: 'забывать', comp: '亡 + 心', ex: '别忘了！— Не забудь!' },
-      { l: 16, h: '图书馆', p: 'túshūguǎn', ru: 'библиотека', comp: '图+书+馆', ex: '去图书馆借书。— Пойти в библиотеку за книгами.' },
-      { l: 16, h: '借书证', p: 'jièshūzhèng', ru: 'читательский билет', comp: '借+书+证', ex: '办借书证。— Оформить читательский билет.' },
-      { l: 16, h: '填表', p: 'tián biǎo', ru: 'заполнять анкету / бланк', comp: '填 + 表', ex: '请先填一张表。— Сначала заполните бланк.' },
-      { l: 16, h: '自己', p: 'zìjǐ', ru: 'сам; себя', comp: '自 + 己', ex: '你自己写。— Напиши сам.' },
-      { l: 16, h: '过期', p: 'guòqī', ru: 'просрочить', comp: '过 + 期', ex: '您的书过期了。— Ваши книги просрочены.' },
-      { l: 16, h: '罚款', p: 'fákuǎn', ru: 'штраф; штрафовать', comp: '罚 + 款', ex: '交罚款。— Заплатить штраф.' },
-      { l: 16, h: '电脑', p: 'diànnǎo', ru: 'компьютер', comp: '电 + 脑', ex: '用电脑查。— Проверить на компьютере.' },
-      // Урок 17
-      { l: 17, h: '旗袍', p: 'qípáo', ru: 'ципао (традиц. платье)', comp: '旗 + 袍', ex: '这件旗袍很漂亮。— Это ципао очень красивое.' },
-      { l: 17, h: '比', p: 'bǐ', ru: 'чем (для сравнения)', comp: '匕 + 匕', ex: '这件比那件贵。— Эта дороже той.' },
-      { l: 17, h: '卖', p: 'mài', ru: 'продавать', comp: '十 + 买', ex: '哪儿卖中式衣服？— Где продают китайскую одежду?' },
-      { l: 17, h: '已经', p: 'yǐjīng', ru: 'уже', comp: '已 + 经', ex: '已经二十年了。— Уже прошло 20 лет.' },
-      { l: 17, h: '极了', p: 'jíle', ru: 'чрезвычайно; очень', comp: '极 + 了', ex: '漂亮极了！— Невероятно красиво!' },
-      { l: 17, h: '便宜', p: 'piányi', ru: 'дешёвый', comp: '便 + 宜', ex: '不太便宜。— Не слишком дёшево.' },
-      { l: 17, h: '颜色', p: 'yánsè', ru: 'цвет', comp: '颜 + 色', ex: '什么颜色的？— Какого цвета?' },
-      { l: 17, h: '合适', p: 'héshì', ru: 'подходящий', comp: '合 + 适', ex: '这件很合适。— Эта очень подходит.' },
-      { l: 17, h: '试', p: 'shì', ru: 'примерять; пробовать', comp: '讠 + 式', ex: '可以试一试。— Можно примерить.' },
-      // Урок 18
-      { l: 18, h: '记', p: 'jì', ru: 'запоминать; помнить', comp: '讠 + 己', ex: '我记错了。— Я неправильно запомнил.' },
-      { l: 18, h: '错', p: 'cuò', ru: 'неправильный; ошибаться', comp: '钅 + 昔', ex: '写错了。— Написал с ошибкой.' },
-      { l: 18, h: '包裹', p: 'bāoguǒ', ru: 'посылка', comp: '包 + 裹', ex: '寄这个包裹。— Отправить эту посылку.' },
-      { l: 18, h: '词典', p: 'cídiǎn', ru: 'словарь', comp: '词 + 典', ex: '一本大词典。— Большой словарь.' },
-      { l: 18, h: '护照', p: 'hùzhào', ru: 'паспорт', comp: '护 + 照', ex: '别忘了带护照。— Не забудьте паспорт.' },
-      { l: 18, h: '公共汽车', p: 'gōnggòng qìchē', ru: 'автобус', comp: '公+共+汽+车', ex: '坐803路公共汽车。— Сесть на автобус 803.' },
-      { l: 18, h: '地铁', p: 'dìtiě', ru: 'метро', comp: '地 + 铁', ex: '换地铁。— Пересесть на метро.' },
-      { l: 18, h: '放心', p: 'fàngxīn', ru: 'не волноваться; быть спокойным', comp: '放 + 心', ex: '你放心吧！— Не переживай!' },
-      // Урок 19
-      { l: 19, h: '一样', p: 'yíyàng', ru: 'одинаковый', comp: '一 + 样', ex: '跟油画不一样。— Отличается от масляной живописи.' },
-      { l: 19, h: '中国画', p: 'Zhōngguóhuà', ru: 'китайская живопись', comp: '中+国+画', ex: '我喜欢中国画。— Я люблю китайскую живопись.' },
-      { l: 19, h: '油画', p: 'yóuhuà', ru: 'масляная живопись', comp: '油 + 画', ex: '一幅油画。— Картина маслом.' },
-      { l: 19, h: '美术馆', p: 'měishùguǎn', ru: 'художественный музей', comp: '美+术+馆', ex: '参观美术馆。— Посетить музей искусств.' },
-      { l: 19, h: '爱好', p: 'àihào', ru: 'хобби; увлекаться', comp: '爱 + 好', ex: '你有什么爱好？— Какое у тебя хобби?' },
-      { l: 19, h: '唱', p: 'chàng', ru: 'петь', comp: '口 + 昌', ex: '唱京剧。— Петь пекинскую оперу.' },
-      { l: 19, h: '马马虎虎', p: 'mǎmahūhū', ru: 'так себе; средне', comp: '马+马+虎+虎', ex: '画得马马虎虎。— Рисую так себе.' },
-      { l: 19, h: '电梯', p: 'diàntī', ru: 'лифт', comp: '电 + 梯', ex: '坐电梯上楼。— Подняться на лифте.' },
-      // Урок 20
-      { l: 20, h: '新年', p: 'xīnnián', ru: 'Новый год', comp: '新 + 年', ex: '过新年。— Отмечать Новый год.' },
-      { l: 20, h: '火锅', p: 'huǒguō', ru: 'хого (китайский самовар)', comp: '火 + 锅', ex: '去宋华家吃火锅。— Пойти к Сун Хуа есть хого.' },
-      { l: 20, h: '因为', p: 'yīnwèi', ru: 'потому что', comp: '因 + 为', ex: '因为天气冷。— Потому что холодно.' },
-      { l: 20, h: '所以', p: 'suǒyǐ', ru: 'поэтому', comp: '所 + 以', ex: '所以常吃火锅。— Поэтому часто едят хого.' },
-      { l: 20, h: '或者', p: 'huòzhě', ru: 'или (в утверждении)', comp: '或 + 者', ex: '喝茶或者咖啡。— Пить чай или кофе.' },
-      { l: 20, h: '音乐会', p: 'yīnyuèhuì', ru: 'концерт', comp: '音+乐+会', ex: '听音乐会。— Пойти на концерт.' },
-      { l: 20, h: '习惯', p: 'xíguàn', ru: 'привыкнуть; привычка', comp: '习 + 惯', ex: '我已经习惯了。— Я уже привык.' },
-      { l: 20, h: '出租车', p: 'chūzūchē', ru: 'такси', comp: '出+租+车', ex: '坐出租车去。— Поехать на такси.' },
-      { l: 20, h: '又', p: 'yòu', ru: 'опять; снова (в прошлом)', comp: '独体字', ex: '你又来晚了。— Ты опять опоздал.' },
-      { l: 20, h: '再', p: 'zài', ru: 'ещё; снова (в будущем)', comp: '独体字', ex: '明天再来。— Приходи завтра снова.' }
     ];
 
     // =========================================================================
