@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ХаньЮй · ЗР501 — Тренажёр НПККЯ (Уроки 1–20)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            zh: ['"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', '"Hiragino Sans GB"', 'sans-serif']
+          },
+          colors: {
+            indigoDeep: '#1E2A4A',
+            indigoSoft: '#2E3F6B',
+            sealRed: '#B53838',
+            sealRedHover: '#9A2B2B',
+            paper: '#F8F9FB',
+            ink: '#1A202C'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F4F6F9;
+      color: #1A202C;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    .font-zh {
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    }
+    .perspective { perspective: 1000px; }
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-inner.is-flipped { transform: rotateY(180deg); }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-back { transform: rotateY(180deg); }
+    .seal-badge {
+      border: 1.5px solid #B53838;
+      color: #B53838;
+      background: rgba(181, 56, 56, 0.06);
+      font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Аккуратный тонкий скроллбар для ПК */
+    .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
+    .custom-scrollbar::-webkit-scrollbar { height: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #CBD5E1; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #94A3B8; }
+    /* Сетка прописей 田字格 */
+    .tian-zi-ge {
+      background-color: #fff;
+      background-image:
+        linear-gradient(to right, transparent 49.5%, rgba(181, 56, 56, 0.28) 49.5%, rgba(181, 56, 56, 0.28) 50.5%, transparent 50.5%),
+        linear-gradient(to bottom, transparent 49.5%, rgba(181, 56, 56, 0.28) 49.5%, rgba(181, 56, 56, 0.28) 50.5%, transparent 50.5%),
+        linear-gradient(to top right, transparent 49.7%, rgba(181, 56, 56, 0.12) 49.7%, rgba(181, 56, 56, 0.12) 50.3%, transparent 50.3%),
+        linear-gradient(to bottom right, transparent 49.7%, rgba(181, 56, 56, 0.12) 49.7%, rgba(181, 56, 56, 0.12) 50.3%, transparent 50.3%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Верхняя панель навигации -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Логотип -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl seal-badge flex items-center justify-center font-bold text-lg select-none shrink-0" title="ХаньЮй · ЗР501">
+            汉
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-bold text-indigoDeep leading-tight truncate">
+              ХаньЮй · ЗР501
+            </h1>
+            <p class="text-xs text-slate-500 truncate">Тренажёр НПККЯ (Тома 1–2 · Уроки 1–20)</p>
+          </div>
+        </div>
+
+        <!-- Индикатор прогресса -->
+        <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 self-start md:self-auto shrink-0">
+          <div class="text-xs text-slate-600 leading-snug">
+            <div>Слов выучено: <span id="stat-words" class="font-bold text-indigoDeep">0</span> / <span id="stat-words-total">0</span></div>
+            <div>Заданий решено: <span id="stat-tasks" class="font-bold text-sealRed">0</span> / <span id="stat-tasks-total">0</span></div>
+          </div>
+          <div class="w-16 sm:w-24 h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div id="stat-progress-bar" class="h-full bg-indigoDeep transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <button id="btn-reset-progress" class="text-[11px] text-slate-400 hover:text-sealRed transition-colors px-1.5 py-1 rounded" title="Сбросить прогресс">
+            Сброс
+          </button>
+        </div>
+      </div>
+
+      <!-- Переключатель дней / блоков уроков -->
+      <div class="mt-3 flex items-center gap-1.5">
+        <button id="btn-lessons-left" type="button" class="hidden sm:flex shrink-0 w-8 h-10 items-center justify-center rounded-xl bg-white border border-slate-200 hover:border-indigoDeep/40 hover:bg-slate-50 text-slate-600 transition-colors" title="Прокрутить уроки влево">
+          ‹
+        </button>
+        <div class="flex-1 flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1.5 scroll-smooth" id="day-selector"></div>
+        <button id="btn-lessons-right" type="button" class="hidden sm:flex shrink-0 w-8 h-10 items-center justify-center rounded-xl bg-white border border-slate-200 hover:border-indigoDeep/40 hover:bg-slate-50 text-slate-600 transition-colors" title="Прокрутить уроки вправо">
+          ›
+        </button>
+      </div>
+
+      <!-- Основные вкладки -->
+      <nav class="mt-2.5 flex gap-2 border-t border-slate-100 pt-2.5 overflow-x-auto no-scrollbar">
+        <button data-tab="vocab" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">
+          1. Карточки и квиз
+        </button>
+        <button data-tab="writing" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">
+          2. Прописи и ввод
+        </button>
+        <button data-tab="grammar" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">
+          3. Грамматика
+        </button>
+        <button data-tab="reading" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">
+          4. Чтение
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Основной контент -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- Уведомление (вместо alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-indigoDeep text-white text-sm px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+    <!-- ВКЛАДКА 1: Карточки и квиз -->
+    <section id="tab-vocab" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="submode-cards" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigoDeep text-white transition-colors">
+            Карточки (Flip)
+          </button>
+          <button id="submode-quiz" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+            Квиз
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-sm">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-slate-600">
+            <input type="checkbox" id="toggle-card-pinyin" class="w-4 h-4 accent-indigoDeep rounded">
+            <span>Пиньинь на лицевой</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-slate-600">
+            <input type="checkbox" id="toggle-only-review" class="w-4 h-4 accent-sealRed rounded">
+            <span>Только «Повторить»</span>
+          </label>
+          <span class="text-xs font-medium bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full" id="vocab-count-badge">0 слов</span>
+        </div>
+      </div>
+
+      <!-- Карточки -->
+      <div id="vocab-cards-view" class="max-w-xl mx-auto space-y-5">
+        <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+          <span id="card-index-label">Карточка 1 из 1</span>
+          <span id="card-status-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">Новое слово</span>
+        </div>
+
+        <div class="perspective h-80 sm:h-96 cursor-pointer" id="flashcard-container" title="Нажмите, чтобы перевернуть">
+          <div class="flip-inner" id="flashcard-inner">
+            <div class="flip-face bg-white rounded-3xl border-2 border-slate-200 shadow-sm flex flex-col items-center justify-center p-6 text-center hover:border-indigoDeep/40 transition-colors">
+              <div class="absolute top-4 left-5 text-xs font-semibold text-slate-400" id="card-lesson-front">Урок 1</div>
+              <button type="button" id="btn-speak-front" class="absolute top-3.5 right-4 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigoDeep hover:text-white text-slate-700 text-xs font-medium transition-colors flex items-center gap-1.5">
+                🔊 Озвучить
+              </button>
+              <div id="card-hanzi" class="font-zh text-5xl sm:text-6xl font-bold text-indigoDeep tracking-wide mb-3 break-words max-w-full">你好</div>
+              <div id="card-pinyin-front" class="text-xl text-sealRed font-medium hidden">nǐ hǎo</div>
+              <div class="absolute bottom-4 text-xs text-slate-400">Нажмите на карточку, чтобы перевернуть</div>
+            </div>
+
+            <div class="flip-face flip-back bg-white rounded-3xl border-2 border-indigoDeep shadow-md flex flex-col justify-between p-6 text-center">
+              <div class="flex items-center justify-between text-xs text-slate-400">
+                <span id="card-lesson-back">Урок 1</span>
+                <button type="button" id="btn-speak-back" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigoDeep hover:text-white text-slate-700 text-xs font-medium transition-colors">
+                  🔊 Озвучить
+                </button>
+              </div>
+              <div class="my-auto space-y-2.5 overflow-y-auto max-h-60 px-1">
+                <div id="card-hanzi-back" class="font-zh text-3xl sm:text-4xl font-bold text-indigoDeep">你好</div>
+                <div id="card-pinyin-back" class="text-xl sm:text-2xl font-semibold text-sealRed">nǐ hǎo</div>
+                <div id="card-ru-back" class="text-lg sm:text-xl font-semibold text-ink">привет</div>
+                <div id="card-comp-back" class="text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-2 inline-block"></div>
+                <div id="card-example-back" class="pt-2 border-t border-slate-100 text-sm text-slate-700">
+                  <div class="font-zh text-base text-indigoDeep" id="card-ex-zh"></div>
+                  <div class="text-xs text-slate-500 mt-0.5" id="card-ex-ru"></div>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-400">Нажмите ещё раз, чтобы вернуть</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button id="btn-prev-card" class="px-4 py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors">← Назад</button>
+          <button id="btn-mark-review" class="px-4 py-3 rounded-xl bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 text-sm font-semibold transition-colors">Повторить</button>
+          <button id="btn-mark-known" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors">✓ Знаю</button>
+          <button id="btn-next-card" class="px-4 py-3 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-medium transition-colors">Далее →</button>
+        </div>
+      </div>
+
+      <!-- Квиз -->
+      <div id="vocab-quiz-view" class="hidden max-w-xl mx-auto space-y-5">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center space-y-5">
+          <div class="flex items-center justify-between text-xs text-slate-500">
+            <span class="bg-slate-100 px-2.5 py-1 rounded-full font-medium">Серия: <b id="quiz-streak" class="text-sealRed">0</b></span>
+            <button id="btn-quiz-toggle-dir" class="text-indigoDeep hover:underline font-medium">Режим: Иероглиф → Перевод</button>
+          </div>
+          <div>
+            <div id="quiz-question" class="font-zh text-5xl sm:text-6xl font-bold text-indigoDeep my-4 break-words">你好</div>
+            <button id="btn-quiz-speak" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigoDeep hover:text-white text-xs font-medium text-slate-700 transition-colors">🔊 Озвучить</button>
+          </div>
+          <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2"></div>
+          <div id="quiz-feedback" class="text-sm font-medium min-h-[24px]"></div>
+          <button id="btn-quiz-next" class="hidden w-full py-3 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white font-semibold text-sm transition-colors">Следующий вопрос →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 2: Прописи и ввод с клавиатуры -->
+    <section id="tab-writing" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Левая панель: Прописи на Canvas -->
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-indigoDeep">Прописи (рукописный ввод)</h2>
+              <p class="text-xs text-slate-500">Обводите иероглиф мышью или пальцем в сетке 田字格</p>
+            </div>
+            <button id="btn-write-speak" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigoDeep hover:text-white text-xs font-medium text-slate-700 transition-colors shrink-0">🔊</button>
+          </div>
+
+          <div class="flex items-center justify-between text-sm bg-slate-50 rounded-xl px-3.5 py-2 border border-slate-200">
+            <div>
+              <span class="font-zh font-bold text-indigoDeep text-lg mr-2" id="write-target-hanzi">好</span>
+              <span class="text-sealRed font-medium" id="write-target-pinyin">hǎo</span>
+            </div>
+            <span class="text-slate-600 text-xs sm:text-sm truncate max-w-[160px]" id="write-target-ru">хороший</span>
+          </div>
+
+          <div class="relative w-full max-w-[300px] aspect-square mx-auto rounded-2xl border-2 border-sealRed/40 overflow-hidden tian-zi-ge shadow-inner touch-none">
+            <!-- Полупрозрачная подсказка -->
+            <div id="write-ghost" class="font-zh absolute inset-0 flex items-center justify-center text-[130px] sm:text-[150px] text-slate-200/80 select-none pointer-events-none leading-none">好</div>
+            <canvas id="write-canvas" class="relative z-10 w-full h-full cursor-crosshair block"></canvas>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" id="toggle-write-ghost" checked class="w-4 h-4 accent-indigoDeep rounded">
+              <span>Шаблон-подсказка</span>
+            </label>
+            <div class="flex gap-2">
+              <button id="btn-write-undo" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors">↩ Отменить</button>
+              <button id="btn-write-clear" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-sealRed text-xs font-semibold transition-colors">Очистить</button>
+            </div>
+          </div>
+
+          <div class="flex justify-between gap-2 pt-2 border-t border-slate-100">
+            <button id="btn-write-prev" class="flex-1 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors">← Предыдущее</button>
+            <button id="btn-write-next" class="flex-1 py-2.5 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-medium transition-colors">Следующее →</button>
+          </div>
+        </div>
+
+        <!-- Правая панель: Диктант с клавиатуры -->
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+              <h2 class="text-base font-bold text-indigoDeep">Ввод с клавиатуры (диктант)</h2>
+              <p class="text-xs text-slate-500">Введите иероглифы или пиньинь (без тонов тоже засчитывается)</p>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5 text-center space-y-2">
+              <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider" id="dict-lesson">Урок 1</div>
+              <div class="text-2xl font-bold text-indigoDeep" id="dict-ru">привет</div>
+              <button id="btn-dict-hint" class="text-xs text-sealRed hover:underline font-medium">Показать пиньинь-подсказку</button>
+              <div id="dict-hint-box" class="hidden text-sm font-semibold text-sealRed"></div>
+            </div>
+
+            <div class="space-y-2">
+              <input id="dict-input" type="text" placeholder="Например: 你好 или ni hao" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-indigoDeep focus:outline-none text-base font-zh transition-colors" autocomplete="off">
+              <div class="flex gap-2">
+                <button id="btn-dict-check" class="flex-1 py-2.5 rounded-xl bg-sealRed hover:bg-sealRedHover text-white text-sm font-semibold transition-colors">Проверить</button>
+                <button id="btn-dict-reveal" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition-colors">Ответ</button>
+              </div>
+              <div id="dict-feedback" class="text-xs font-medium min-h-[20px] pt-1"></div>
+            </div>
+          </div>
+
+          <button id="btn-dict-next" class="w-full py-2.5 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-medium transition-colors">
+            Следующее слово →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 3: Грамматика -->
+    <section id="tab-grammar" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 space-y-4">
+          <h2 class="text-base font-bold text-indigoDeep flex items-center gap-2">
+            <span class="seal-badge px-1.5 py-0.5 rounded text-xs">法</span>
+            Шпаргалки по грамматике
+          </h2>
+          <div id="grammar-cheatsheets" class="space-y-3"></div>
+        </div>
+        <div class="lg:col-span-7 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-indigoDeep flex items-center gap-2">
+              <span class="seal-badge px-1.5 py-0.5 rounded text-xs">练</span>
+              Практика и сборка предложений
+            </h2>
+            <span class="text-xs text-slate-500" id="grammar-count-badge">0 заданий</span>
+          </div>
+          <div id="grammar-exercises" class="space-y-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 4: Чтение -->
+    <section id="tab-reading" class="hidden space-y-6">
+      <div id="reading-container" class="space-y-6"></div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 mt-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center text-xs text-slate-400">
+      ХаньЮй · ЗР501 — Тренажёр по «Новому практическому курсу китайского языка» (Тома 1–2, уроки 1–20). Прогресс каждого пользователя сохраняется в его браузере.
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // ДАННЫЕ: Уроки (1–20) вместо системы дней
+    // =========================================================================
+    const LESSONS = [
+      { id: 0, label: 'Все уроки', sub: '1–20' },
+      { id: 1, label: 'Урок 1', sub: '你好' },
+      { id: 2, label: 'Урок 2', sub: '你忙吗' },
+      { id: 3, label: 'Урок 3', sub: '哪国人' },
+      { id: 4, label: 'Урок 4', sub: '认识你' },
+      { id: 5, label: 'Урок 5', sub: '在哪儿' },
+      { id: 6, label: 'Урок 6', sub: '去游泳' },
+      { id: 7, label: 'Урок 7', sub: '认识不' },
+      { id: 8, label: 'Урок 8', sub: '几口人' },
+      { id: 9, label: 'Урок 9', sub: '二十岁' },
+      { id: 10, label: 'Урок 10', sub: '买光盘' },
+      { id: 11, label: 'Урок 11', sub: '说汉语' },
+      { id: 12, label: 'Урок 12', sub: '不舒服' },
+      { id: 13, label: 'Урок 13', sub: '姑娘' },
+      { id: 14, label: 'Урок 14', sub: '圣诞快乐' },
+      { id: 15, label: 'Урок 15', sub: '去上海' },
+      { id: 16, label: 'Урок 16', sub: '把这事儿' },
+      { id: 17, label: 'Урок 17', sub: '比那件' },
+      { id: 18, label: 'Урок 18', sub: '听懂了' },
+      { id: 19, label: 'Урок 19', sub: '不一样' },
+      { id: 20, label: 'Урок 20', sub: '过新年' }
+    ];
+
+    // =========================================================================
+    // ДАННЫЕ: Грамматические шпаргалки (Уроки 1–20) — понятные объяснения
+    // =========================================================================
+    const GRAMMAR_SHEETS = [
+      {
+        l: [1, 2],
+        title: 'Предложение с прилагательным (без 是!)',
+        formula: 'Подлежащее + 很 (или 不) + Прилагательное',
+        desc: 'В китайском языке прилагательное уже работает как сказуемое, поэтому связка 是 здесь НЕ нужна. Наречие 很 в утвердительном предложении часто просто делает фразу нейтральной и не всегда переводится как «очень».',
+        good: '他很忙。(Он занят.) / 我不忙。(Я не занят.)',
+        bad: '他是很忙。'
+      },
+      {
+        l: [2, 3, 4],
+        title: 'Связка 是 и вопросы с 吗 / 谁 / 哪 / 哪儿',
+        formula: 'A + 是/不是 + B  |  Вопрос ставится на место ответа',
+        desc: 'Связка 是 нужна только перед существительным («кто это / что это»). Частица 吗 ставится в самый конец обычного предложения, превращая его в общий вопрос «ли?». А вопросительные слова (谁 кто, 什么 что, 哪儿 где) не переносятся в начало — они встают ровно туда, где будет ответ.',
+        good: '她是中国人吗？ / 餐厅在哪儿？',
+        bad: '哪儿餐厅在？'
+      },
+      {
+        l: [7, 8],
+        title: 'Утвердительно-отрицательный вопрос и 有',
+        formula: 'V + 不 + V  |  没有 (нет чего-то)',
+        desc: 'Повтор глагола или прилагательного (忙不忙, 是不是, 有没有) заменяет частицу 吗. Глагол 有 (иметь) отрицается ТОЛЬКО словом 没, а перед счётными словами вместо 二 всегда ставится 两.',
+        good: '你有没有小狗？— 我没有。 / 两个弟弟',
+        bad: '我不有小狗。 / 二个弟弟'
+      },
+      {
+        l: [9, 10, 11],
+        title: 'Даты, время и модальные глаголы',
+        formula: 'Год → Месяц → Число  |  会 / 能 / 可以 + V',
+        desc: 'В китайском всегда идут от большего к меньшему (2026年 12月 17日). 会 — это навык, которому научились; 能 — физическая возможность или разрешение; 可以 — вежливое «можно?».',
+        good: '我会说汉语。(Я умею говорить по-китайски.)',
+        bad: '17号 12月 2026年'
+      },
+      {
+        l: [12, 13, 14],
+        title: 'Выбор в вопросе (还是) и частица 了(1)',
+        formula: 'A + 还是 + B？  |  S + V + 了 + O',
+        desc: 'Если вы спрашиваете «А или Б?», используйте 还是. Глагольная частица 了(1) ставится сразу после глагола и показывает, что действие завершилось.',
+        good: '你喝咖啡还是喝茶？ / 我买了一本书。',
+        bad: '你喝咖啡或者喝茶？'
+      },
+      {
+        l: [15],
+        title: 'Оценка действия с 得 (Модальный комплемент)',
+        formula: 'V + 得 + 很 / 非常 / 不 + Прилагательное',
+        desc: 'Когда нужно сказать, КАК именно кто-то делает действие (быстро, хорошо, бегло), после глагола ставим 得. Если у глагола есть дополнение (说汉语), глагол нужно повторить.',
+        good: '他说汉语说得非常流利。 / 你来得真早。',
+        bad: '他说汉语非常流利得。'
+      },
+      {
+        l: [16],
+        title: 'Предложение с предлогом 把',
+        formula: 'Подлежащее + 把 + Конкретный объект + V + результат',
+        desc: 'Конструкция 把 выносит объект вперёд, чтобы подчеркнуть: мы что-то с ним сделали и изменили его состояние. Объект должен быть конкретным (не «одну книгу», а «эту книгу» или «свой паспорт»). В конце обязательно нужен результат (了, 好, 给 и т. д.).',
+        good: '我把这事儿忘了。(Я забыл про это дело.)',
+        bad: '我把一本书看。(нет конкретики и результата)'
+      },
+      {
+        l: [17],
+        title: 'Сравнение с предлогом 比',
+        formula: 'A + 比 + B + Прилагательное (+ насколько именно)',
+        desc: 'Чтобы сказать «А более ..., чем Б», ставим 比. Главное правило: НЕЛЬЗЯ ставить 很 / 真 / 非常 перед прилагательным! Насколько именно больше или меньше — ставим ПОСЛЕ прилагательного (一点儿, 多了, 两公分).',
+        good: '这件红的比那件绿的长两公分。 / 这件贵多了。',
+        bad: '这件比那件很贵。'
+      },
+      {
+        l: [18],
+        title: 'Комплемент результата (懂 / 好 / 错 / 上)',
+        formula: 'V + 懂 / 好 / 错 / 上 (+ 了)',
+        desc: 'К глаголу вплотную прикрепляется второй элемент, который показывает итог действия: 听 (слушать) + 懂 (понять) = 听懂 (расслышать и понять); 记 (запоминать) + 错 (неправильно) = 记错 (перепутать). Отрицание строится через 没(有).',
+        good: '我听懂了，可是记错了。 / 我没听懂。',
+        bad: '我懂听了。 / 我不听懂。'
+      },
+      {
+        l: [19],
+        title: 'Сравнение 跟……(不)一样',
+        formula: 'A + 跟 + B + (不)一样 (+ Прил. / V)',
+        desc: 'Выражает, что два предмета или человека одинаковые (一样) или разные (不一样). В конце можно уточнить, в чём именно сходство (например, 一样高 — одинакового роста).',
+        good: '中国画跟油画不一样。 / 我跟他一样喜欢汉语。',
+        bad: '中国画不一样油画。'
+      },
+      {
+        l: [20],
+        title: 'Причина (因为……所以……), выбор (或者) и повтор (又 / 再)',
+        formula: '因为..., 所以...  |  又 (уже было) vs 再 (ещё будет)',
+        desc: '因为 (потому что) и 所以 (поэтому) часто работают в паре. В утверждении «или» переводится как 或者 (не 还是!). 又 показывает, что действие УЖЕ повторилось, а 再 — что оно повторится в будущем.',
+        good: '因为天气冷，所以吃火锅。 / 你又来晚了。 / 明天再来。',
+        bad: '明天又来。(для будущего нужно 再)'
+      }
+    ];
+
+    // =========================================================================
+    // ДАННЫЕ: Лексика (Уроки 1–20)
+    // =========================================================================
+    const VOCAB = [
+      // Урок 1
+      { l: 1, h: '你好', p: 'nǐ hǎo', ru: 'привет; здравствуй', comp: '你 (ты) + 好 (хороший)', ex: '你好！— Привет!' },
+      { l: 1, h: '你', p: 'nǐ', ru: 'ты', comp: '亻 + 尔', ex: '你好吗？— Как дела?' },
+      { l: 1, h: '好', p: 'hǎo', ru: 'хороший; хорошо', comp: '女 + 子', ex: '我很好。— У меня всё хорошо.' },
+      { l: 1, h: '吗', p: 'ma', ru: 'вопросительная частица', comp: '口 + 马', ex: '你忙吗？— Ты занят?' },
+      { l: 1, h: '我', p: 'wǒ', ru: 'я', comp: '手 + 戈', ex: '我很好，你呢？— Я хорошо, а ты?' },
+      { l: 1, h: '很', p: 'hěn', ru: 'очень', comp: '彳 + 艮', ex: '我也很好。— Я тоже очень хорошо.' },
+      { l: 1, h: '呢', p: 'ne', ru: 'вопросительная частица «а...?»', comp: '口 + 尼', ex: '你呢？— А ты?' },
+      { l: 1, h: '也', p: 'yě', ru: 'тоже', comp: '独体字', ex: '我也很好。— Мне тоже хорошо.' },
+      // Урок 2
+      { l: 2, h: '忙', p: 'máng', ru: 'занятой', comp: '忄 + 亡', ex: '我不忙。— Я не занят.' },
+      { l: 2, h: '爸爸', p: 'bàba', ru: 'папа', comp: '父 + 巴', ex: '你爸爸好吗？— Как твой папа?' },
+      { l: 2, h: '妈妈', p: 'māma', ru: 'мама', comp: '女 + 马', ex: '妈妈很忙。— Мама очень занята.' },
+      { l: 2, h: '他们', p: 'tāmen', ru: 'они', comp: '他 + 们', ex: '他们都很好。— Они все хорошо.' },
+      { l: 2, h: '都', p: 'dōu', ru: 'все; всё', comp: '者 + 阝', ex: '我们都喝咖啡。— Мы все пьём кофе.' },
+      { l: 2, h: '不', p: 'bù', ru: 'не; нет', comp: '独体字', ex: '我不忙。— Я не занят.' },
+      { l: 2, h: '朋友', p: 'péngyou', ru: 'друг', comp: '月+月 / 友', ex: '他是我男朋友。— Он мой парень.' },
+      { l: 2, h: '哥哥', p: 'gēge', ru: 'старший брат', comp: '可 + 可', ex: '哥哥要咖啡。— Старший брат хочет кофе.' },
+      { l: 2, h: '要', p: 'yào', ru: 'хотеть; нужно', comp: '覀 + 女', ex: '你要咖啡吗？— Ты хочешь кофе?' },
+      { l: 2, h: '咖啡', p: 'kāfēi', ru: 'кофе', comp: '口+加 / 口+非', ex: '我喝咖啡。— Я пью кофе.' },
+      { l: 2, h: '喝', p: 'hē', ru: 'пить', comp: '口 + 曷', ex: '我们都喝咖啡。— Мы все пьём кофе.' },
+      // Урок 3
+      { l: 3, h: '她', p: 'tā', ru: 'она', comp: '女 + 也', ex: '她是中国人。— Она китаянка.' },
+      { l: 3, h: '是', p: 'shì', ru: 'быть; являться', comp: '日 + 疋', ex: '她是老师。— Она учительница.' },
+      { l: 3, h: '哪', p: 'nǎ', ru: 'какой; который', comp: '口 + 那', ex: '她是哪国人？— Из какой она страны?' },
+      { l: 3, h: '人', p: 'rén', ru: 'человек', comp: '独体字', ex: '中国人。— Китаец.' },
+      { l: 3, h: '谁', p: 'shéi', ru: 'кто', comp: '讠 + 隹', ex: '那是谁？— Кто это?' },
+      { l: 3, h: '老师', p: 'lǎoshī', ru: 'учитель', comp: '老 + 师', ex: '陈老师，您好！— Здравствуйте, учитель Чэнь!' },
+      { l: 3, h: '中国', p: 'Zhōngguó', ru: 'Китай', comp: '中 + 国', ex: '她是中国人。— Она китаянка.' },
+      { l: 3, h: '您', p: 'nín', ru: 'Вы (вежливо)', comp: '你 + 心', ex: '您是哪国人？— Из какой Вы страны?' },
+      { l: 3, h: '这', p: 'zhè', ru: 'этот; это', comp: '文 + 辶', ex: '这是我朋友。— Это мой друг.' },
+      { l: 3, h: '医生', p: 'yīshēng', ru: 'врач', comp: '医 + 生', ex: '我是医生。— Я врач.' },
+      // Урок 4
+      { l: 4, h: '认识', p: 'rènshi', ru: 'знать; познакомиться', comp: '讠+人 / 讠+只', ex: '认识你很高兴。— Рад познакомиться.' },
+      { l: 4, h: '高兴', p: 'gāoxìng', ru: 'радостный; рад', comp: '高 + 兴', ex: '我很高兴。— Я очень рад.' },
+      { l: 4, h: '可以', p: 'kěyǐ', ru: 'можно', comp: '可 + 以', ex: '可以进来吗？— Можно войти?' },
+      { l: 4, h: '请', p: 'qǐng', ru: 'пожалуйста; приглашать', comp: '讠 + 青', ex: '请进！— Входите!' },
+      { l: 4, h: '记者', p: 'jìzhě', ru: 'журналист', comp: '记 + 者', ex: '他是记者。— Он журналист.' },
+      { l: 4, h: '请问', p: 'qǐngwèn', ru: 'скажите, пожалуйста', comp: '请 + 问', ex: '请问，您贵姓？— Подскажите, как Ваша фамилия?' },
+      { l: 4, h: '姓', p: 'xìng', ru: 'фамилия; иметь фамилию', comp: '女 + 生', ex: '我姓陆。— Моя фамилия Лу.' },
+      { l: 4, h: '叫', p: 'jiào', ru: 'звать; называться', comp: '口 + 丩', ex: '我叫丁力波。— Меня зовут Дин Либо.' },
+      { l: 4, h: '学生', p: 'xuésheng', ru: 'студент', comp: '学 + 生', ex: '我是学生。— Я студент.' },
+      { l: 4, h: '什么', p: 'shénme', ru: 'что; какой', comp: '什 + 么', ex: '你姓什么？— Какая у тебя фамилия?' },
+      { l: 4, h: '学习', p: 'xuéxí', ru: 'учить; изучать', comp: '学 + 习', ex: '我学习汉语。— Я изучаю китайский.' },
+      { l: 4, h: '汉语', p: 'Hànyǔ', ru: 'китайский язык', comp: '汉 + 语', ex: '我学习汉语。— Я учу китайский.' },
+      // Урок 5
+      { l: 5, h: '餐厅', p: 'cāntīng', ru: 'столовая; ресторан', comp: '餐 + 厅', ex: '餐厅在哪儿？— Где столовая?' },
+      { l: 5, h: '在', p: 'zài', ru: 'находиться; в', comp: '土 + 才', ex: '她不在。— Её нет.' },
+      { l: 5, h: '哪儿', p: 'nǎr', ru: 'где; куда', comp: '哪 + 儿', ex: '她在哪儿？— Где она?' },
+      { l: 5, h: '宿舍', p: 'sùshè', ru: 'общежитие', comp: '宿 + 舍', ex: '这是宿舍。— Это общежитие.' },
+      { l: 5, h: '坐', p: 'zuò', ru: 'сидеть; садиться', comp: '人+人+土', ex: '请坐。— Садитесь.' },
+      { l: 5, h: '谢谢', p: 'xièxie', ru: 'спасибо', comp: '讠 + 射', ex: '谢谢您！— Спасибо Вам!' },
+      { l: 5, h: '对不起', p: 'duìbuqǐ', ru: 'извините', comp: '对+不+起', ex: '对不起，我不知道。— Извините, я не знаю.' },
+      { l: 5, h: '知道', p: 'zhīdào', ru: 'знать', comp: '知 + 道', ex: '我不知道。— Я не знаю.' },
+      { l: 5, h: '没关系', p: 'méi guānxi', ru: 'ничего страшного', comp: '没+关+系', ex: '没关系。— Не за что / ничего.' },
+      { l: 5, h: '再见', p: 'zàijiàn', ru: 'до свидания', comp: '再 + 见', ex: '再见！— Пока!' },
+      // Урок 6
+      { l: 6, h: '去', p: 'qù', ru: 'идти; ехать', comp: '土 + 厶', ex: '我们去游泳。— Пойдём плавать.' },
+      { l: 6, h: '游泳', p: 'yóuyǒng', ru: 'плавать', comp: '氵+方+子 / 氵+永', ex: '我们去游泳，好吗？— Пойдём поплаваем?' },
+      { l: 6, h: '昨天', p: 'zuótiān', ru: 'вчера', comp: '昨 + 天', ex: '昨天的京剧怎么样？— Как вчерашняя опера?' },
+      { l: 6, h: '京剧', p: 'jīngjù', ru: 'пекинская опера', comp: '京 + 剧', ex: '看京剧。— Смотреть пекинскую оперу.' },
+      { l: 6, h: '怎么样', p: 'zěnmeyàng', ru: 'как; какой', comp: '怎+么+样', ex: '怎么样？— Ну как?' },
+      { l: 6, h: '有意思', p: 'yǒu yìsi', ru: 'интересный', comp: '有+意+思', ex: '很有意思。— Очень интересно.' },
+      { l: 6, h: '今天', p: 'jīntiān', ru: 'сегодня', comp: '今 + 天', ex: '今天天气很好。— Сегодня хорошая погода.' },
+      { l: 6, h: '天气', p: 'tiānqì', ru: 'погода', comp: '天 + 气', ex: '天气很好。— Погода отличная.' },
+      { l: 6, h: '现在', p: 'xiànzài', ru: 'сейчас', comp: '现 + 在', ex: '现在去，可以吗？— Можно пойти сейчас?' },
+      { l: 6, h: '明天', p: 'míngtiān', ru: 'завтра', comp: '明 + 天', ex: '明天见！— До завтра!' },
+      { l: 6, h: '时间', p: 'shíjiān', ru: 'время', comp: '时 + 间', ex: '你有时间吗？— У тебя есть время?' },
+      { l: 6, h: '说', p: 'shuō', ru: 'говорить', comp: '讠 + 兑', ex: '请再说一遍。— Повторите ещё раз.' },
+      // Урок 7
+      { l: 7, h: '开学', p: 'kāixué', ru: 'начало учёбы', comp: '开 + 学', ex: '明天开学。— Завтра начинается учёба.' },
+      { l: 7, h: '看', p: 'kàn', ru: 'смотреть; читать', comp: '手 + 目', ex: '你看！— Смотри!' },
+      { l: 7, h: '问', p: 'wèn', ru: 'спрашивать', comp: '门 + 口', ex: '我问一下。— Я спрошу.' },
+      { l: 7, h: '一下', p: 'yíxià', ru: 'немного; разок', comp: '一 + 下', ex: '介绍一下。— Представлю.' },
+      { l: 7, h: '学院', p: 'xuéyuàn', ru: 'институт', comp: '学 + 院', ex: '语言学院。— Институт языков.' },
+      { l: 7, h: '名片', p: 'míngpiàn', ru: 'визитка', comp: '名 + 片', ex: '这是我的名片。— Вот моя визитка.' },
+      { l: 7, h: '教授', p: 'jiàoshòu', ru: 'профессор', comp: '教 + 授', ex: '张教授。— Профессор Чжан.' },
+      { l: 7, h: '介绍', p: 'jièshào', ru: 'представлять; знакомить', comp: '介 + 绍', ex: '我来介绍一下。— Я представлю.' },
+      { l: 7, h: '名字', p: 'míngzi', ru: 'имя', comp: '名 + 字', ex: '你叫什么名字？— Как тебя зовут?' },
+      { l: 7, h: '专业', p: 'zhuānyè', ru: 'специальность', comp: '专 + 业', ex: '你学习什么专业？— Какая у тебя специальность?' },
+      // Урок 8
+      { l: 8, h: '家', p: 'jiā', ru: 'семья; дом', comp: '宀 + 豕', ex: '你们家有几口人？— Сколько человек в вашей семье?' },
+      { l: 8, h: '几', p: 'jǐ', ru: 'сколько (до 10)', comp: '独体字', ex: '几口人？— Сколько человек?' },
+      { l: 8, h: '口', p: 'kǒu', ru: 'рот; счётное слово для семьи', comp: '独体字', ex: '四口人。— Четыре человека.' },
+      { l: 8, h: '照片', p: 'zhàopiàn', ru: 'фотография', comp: '照 + 片', ex: '这是我们的照片。— Это наше фото.' },
+      { l: 8, h: '和', p: 'hé', ru: 'и; с', comp: '禾 + 口', ex: '爸爸和妈妈。— Папа и мама.' },
+      { l: 8, h: '两', p: 'liǎng', ru: 'два (со счётными словами)', comp: '独体字', ex: '两个弟弟。— Два младших брата.' },
+      { l: 8, h: '还', p: 'hái', ru: 'ещё', comp: '不 + 辶', ex: '还有谁？— Кто ещё?' },
+      { l: 8, h: '多少', p: 'duōshao', ru: 'сколько', comp: '多 + 少', ex: '多少学生？— Сколько студентов?' },
+      { l: 8, h: '喜欢', p: 'xǐhuan', ru: 'нравиться; любить', comp: '喜 + 欢', ex: '我很喜欢汉语。— Мне очень нравится китайский.' },
+      // Урок 9
+      { l: 9, h: '今年', p: 'jīnnián', ru: 'этот год', comp: '今 + 年', ex: '他今年二十岁。— Ему в этом году 20 лет.' },
+      { l: 9, h: '岁', p: 'suì', ru: 'год (возраста)', comp: '山 + 夕', ex: '二十岁。— 20 лет.' },
+      { l: 9, h: '星期', p: 'xīngqī', ru: 'неделя', comp: '星 + 期', ex: '今天星期几？— Какой сегодня день недели?' },
+      { l: 9, h: '生日', p: 'shēngrì', ru: 'день рождения', comp: '生 + 日', ex: '祝你生日快乐！— С днём рождения!' },
+      { l: 9, h: '快乐', p: 'kuàilè', ru: 'счастливый; весёлый', comp: '快 + 乐', ex: '生日快乐！— С днём рождения!' },
+      { l: 9, h: '吃', p: 'chī', ru: 'есть; кушать', comp: '口 + 乞', ex: '吃蛋糕。— Есть торт.' },
+      { l: 9, h: '买', p: 'mǎi', ru: 'покупать', comp: '乛 + 头', ex: '我买一个大蛋糕。— Я куплю большой торт.' },
+      // Урок 10
+      { l: 10, h: '光盘', p: 'guāngpán', ru: 'диск (CD/DVD)', comp: '光 + 盘', ex: '我买光盘。— Я покупаю диск.' },
+      { l: 10, h: '送', p: 'sòng', ru: 'дарить; провожать', comp: '关 + 辶', ex: '送你一本书。— Дарю тебе книгу.' },
+      { l: 10, h: '给', p: 'gěi', ru: 'давать; для', comp: '纟 + 合', ex: '给你钱。— Даю тебе деньги.' },
+      { l: 10, h: '多少钱', p: 'duōshao qián', ru: 'сколько стоит', comp: '多+少+钱', ex: '这个多少钱？— Сколько это стоит?' },
+      // Урок 11
+      { l: 11, h: '会', p: 'huì', ru: 'уметь (научился)', comp: '人 + 云', ex: '我会说一点儿汉语。— Я немного умею говорить по-китайски.' },
+      { l: 11, h: '能', p: 'néng', ru: 'мочь; способен', comp: '厶+月+匕', ex: '你能来吗？— Ты сможешь прийти?' },
+      { l: 11, h: '应该', p: 'yīnggāi', ru: 'должен; следует', comp: '应 + 该', ex: '你应该休息。— Тебе следует отдохнуть.' },
+      { l: 11, h: '教', p: 'jiāo', ru: 'преподавать; учить', comp: '孝 + 攵', ex: '他教我们汉语。— Он учит нас китайскому.' },
+      // Урок 12
+      { l: 12, h: '舒服', p: 'shūfu', ru: 'удобный; комфортный', comp: '舒 + 服', ex: '我全身都不舒服。— Мне везде нехорошо.' },
+      { l: 12, h: '还是', p: 'háishi', ru: 'или (в вопросе)', comp: '还 + 是', ex: '你喝咖啡还是茶？— Ты будешь кофе или чай?' },
+      { l: 12, h: '想', p: 'xiǎng', ru: 'хотеть; думать', comp: '相 + 心', ex: '我想去看电影。— Я хочу пойти в кино.' },
+      { l: 12, h: '愿意', p: 'yuànyì', ru: 'быть готовым; желать', comp: '愿 + 意', ex: '我愿意帮你。— Я готов тебе помочь.' },
+      // Урок 13
+      { l: 13, h: '漂亮', p: 'piàoliang', ru: 'красивый', comp: '漂 + 亮', ex: '一个漂亮的姑娘。— Красивая девушка.' },
+      { l: 13, h: '常常', p: 'chángcháng', ru: 'часто', comp: '常 + 常', ex: '我常常去图书馆。— Я часто хожу в библиотеку.' },
+      { l: 13, h: '了', p: 'le', ru: 'частица завершения', comp: '独体字', ex: '我买了一本书。— Я купил книгу.' },
+      { l: 13, h: '可能', p: 'kěnéng', ru: 'возможно; может быть', comp: '可 + 能', ex: '他可能不来。— Он, возможно, не придёт.' },
+      // Урок 14
+      { l: 14, h: '圣诞', p: 'Shèngdàn', ru: 'Рождество', comp: '圣 + 诞', ex: '祝你圣诞快乐！— С Рождеством!' },
+      { l: 14, h: '祝', p: 'zhù', ru: 'желать; поздравлять', comp: '礻 + 兄', ex: '祝你健康！— Желаю здоровья!' },
+      { l: 14, h: '健康', p: 'jiànkāng', ru: 'здоровье; здоровый', comp: '健 + 康', ex: '身体健康。— Крепкого здоровья.' },
+      // Урок 15
+      { l: 15, h: '得', p: 'de', ru: 'частица оценки действия', comp: '彳 + 旦 + 寸', ex: '你来得真早。— Ты пришёл очень рано.' },
+      { l: 15, h: '早', p: 'zǎo', ru: 'рано; доброе утро', comp: '日 + 十', ex: '林娜，早！— Доброе утро, Линь На!' },
+      { l: 15, h: '银行', p: 'yínháng', ru: 'банк', comp: '银 + 行', ex: '我去银行换钱。— Я иду в банк менять деньги.' },
+      { l: 15, h: '排队', p: 'páiduì', ru: 'стоять в очереди', comp: '排 + 队', ex: '不用排队。— Не нужно стоять в очереди.' },
+      { l: 15, h: '换', p: 'huàn', ru: 'менять; обменивать', comp: '扌 + 奂', ex: '用英镑换人民币。— Менять фунты на юани.' },
+      { l: 15, h: '人民币', p: 'rénmínbì', ru: 'юань (жэньминьби)', comp: '人+民+币', ex: '五千块人民币。— Пять тысяч юаней.' },
+      { l: 15, h: '刚', p: 'gāng', ru: 'только что', comp: '冈 + 刂', ex: '我刚从西安回来。— Я только что вернулся из Сианя.' },
+      { l: 15, h: '从', p: 'cóng', ru: 'из; от; с', comp: '人 + 人', ex: '从西安回北京。— Из Сианя обратно в Пекин.' },
+      { l: 15, h: '非常', p: 'fēicháng', ru: 'очень; чрезвычайно', comp: '非 + 常', ex: '发展得非常快。— Развивается очень быстро.' },
+      { l: 15, h: '参观', p: 'cānguān', ru: 'посещать (музей, место)', comp: '参 + 观', ex: '参观兵马俑。— Посетить терракотовую армию.' },
+      { l: 15, h: '流利', p: 'liúlì', ru: 'беглый; свободно (говорить)', comp: '流 + 利', ex: '英语说得很流利。— Говорит по-английски бегло.' },
+      { l: 15, h: '懂', p: 'dǒng', ru: 'понимать', comp: '忄 + 董', ex: '我不懂。— Я не понимаю.' },
+      // Урок 16
+      { l: 16, h: '把', p: 'bǎ', ru: 'предлог-выноситель объекта', comp: '扌 + 巴', ex: '我把这事儿忘了。— Я забыл об этом деле.' },
+      { l: 16, h: '忘', p: 'wàng', ru: 'забывать', comp: '亡 + 心', ex: '别忘了！— Не забудь!' },
+      { l: 16, h: '图书馆', p: 'túshūguǎn', ru: 'библиотека', comp: '图+书+馆', ex: '去图书馆借书。— Пойти в библиотеку за книгами.' },
+      { l: 16, h: '借书证', p: 'jièshūzhèng', ru: 'читательский билет', comp: '借+书+证', ex: '办借书证。— Оформить читательский билет.' },
+      { l: 16, h: '填表', p: 'tián biǎo', ru: 'заполнять анкету / бланк', comp: '填 + 表', ex: '请先填一张表。— Сначала заполните бланк.' },
+      { l: 16, h: '自己', p: 'zìjǐ', ru: 'сам; себя', comp: '自 + 己', ex: '你自己写。— Напиши сам.' },
+      { l: 16, h: '过期', p: 'guòqī', ru: 'просрочить', comp: '过 + 期', ex: '您的书过期了。— Ваши книги просрочены.' },
+      { l: 16, h: '罚款', p: 'fákuǎn', ru: 'штраф; штрафовать', comp: '罚 + 款', ex: '交罚款。— Заплатить штраф.' },
+      { l: 16, h: '电脑', p: 'diànnǎo', ru: 'компьютер', comp: '电 + 脑', ex: '用电脑查。— Проверить на компьютере.' },
+      // Урок 17
+      { l: 17, h: '旗袍', p: 'qípáo', ru: 'ципао (традиц. платье)', comp: '旗 + 袍', ex: '这件旗袍很漂亮。— Это ципао очень красивое.' },
+      { l: 17, h: '比', p: 'bǐ', ru: 'чем (для сравнения)', comp: '匕 + 匕', ex: '这件比那件贵。— Эта дороже той.' },
+      { l: 17, h: '卖', p: 'mài', ru: 'продавать', comp: '十 + 买', ex: '哪儿卖中式衣服？— Где продают китайскую одежду?' },
+      { l: 17, h: '已经', p: 'yǐjīng', ru: 'уже', comp: '已 + 经', ex: '已经二十年了。— Уже прошло 20 лет.' },
+      { l: 17, h: '极了', p: 'jíle', ru: 'чрезвычайно; очень', comp: '极 + 了', ex: '漂亮极了！— Невероятно красиво!' },
+      { l: 17, h: '便宜', p: 'piányi', ru: 'дешёвый', comp: '便 + 宜', ex: '不太便宜。— Не слишком дёшево.' },
+      { l: 17, h: '颜色', p: 'yánsè', ru: 'цвет', comp: '颜 + 色', ex: '什么颜色的？— Какого цвета?' },
+      { l: 17, h: '合适', p: 'héshì', ru: 'подходящий', comp: '合 + 适', ex: '这件很合适。— Эта очень подходит.' },
+      { l: 17, h: '试', p: 'shì', ru: 'примерять; пробовать', comp: '讠 + 式', ex: '可以试一试。— Можно примерить.' },
+      // Урок 18
+      { l: 18, h: '记', p: 'jì', ru: 'запоминать; помнить', comp: '讠 + 己', ex: '我记错了。— Я неправильно запомнил.' },
+      { l: 18, h: '错', p: 'cuò', ru: 'неправильный; ошибаться', comp: '钅 + 昔', ex: '写错了。— Написал с ошибкой.' },
+      { l: 18, h: '包裹', p: 'bāoguǒ', ru: 'посылка', comp: '包 + 裹', ex: '寄这个包裹。— Отправить эту посылку.' },
+      { l: 18, h: '词典', p: 'cídiǎn', ru: 'словарь', comp: '词 + 典', ex: '一本大词典。— Большой словарь.' },
+      { l: 18, h: '护照', p: 'hùzhào', ru: 'паспорт', comp: '护 + 照', ex: '别忘了带护照。— Не забудьте паспорт.' },
+      { l: 18, h: '公共汽车', p: 'gōnggòng qìchē', ru: 'автобус', comp: '公+共+汽+车', ex: '坐803路公共汽车。— Сесть на автобус 803.' },
+      { l: 18, h: '地铁', p: 'dìtiě', ru: 'метро', comp: '地 + 铁', ex: '换地铁。— Пересесть на метро.' },
+      { l: 18, h: '放心', p: 'fàngxīn', ru: 'не волноваться; быть спокойным', comp: '放 + 心', ex: '你放心吧！— Не переживай!' },
+      // Урок 19
+      { l: 19, h: '一样', p: 'yíyàng', ru: 'одинаковый', comp: '一 + 样', ex: '跟油画不一样。— Отличается от масляной живописи.' },
+      { l: 19, h: '中国画', p: 'Zhōngguóhuà', ru: 'китайская живопись', comp: '中+国+画', ex: '我喜欢中国画。— Я люблю китайскую живопись.' },
+      { l: 19, h: '油画', p: 'yóuhuà', ru: 'масляная живопись', comp: '油 + 画', ex: '一幅油画。— Картина маслом.' },
+      { l: 19, h: '美术馆', p: 'měishùguǎn', ru: 'художественный музей', comp: '美+术+馆', ex: '参观美术馆。— Посетить музей искусств.' },
+      { l: 19, h: '爱好', p: 'àihào', ru: 'хобби; увлекаться', comp: '爱 + 好', ex: '你有什么爱好？— Какое у тебя хобби?' },
+      { l: 19, h: '唱', p: 'chàng', ru: 'петь', comp: '口 + 昌', ex: '唱京剧。— Петь пекинскую оперу.' },
+      { l: 19, h: '马马虎虎', p: 'mǎmahūhū', ru: 'так себе; средне', comp: '马+马+虎+虎', ex: '画得马马虎虎。— Рисую так себе.' },
+      { l: 19, h: '电梯', p: 'diàntī', ru: 'лифт', comp: '电 + 梯', ex: '坐电梯上楼。— Подняться на лифте.' },
+      // Урок 20
+      { l: 20, h: '新年', p: 'xīnnián', ru: 'Новый год', comp: '新 + 年', ex: '过新年。— Отмечать Новый год.' },
+      { l: 20, h: '火锅', p: 'huǒguō', ru: 'хого (китайский самовар)', comp: '火 + 锅', ex: '去宋华家吃火锅。— Пойти к Сун Хуа есть хого.' },
+      { l: 20, h: '因为', p: 'yīnwèi', ru: 'потому что', comp: '因 + 为', ex: '因为天气冷。— Потому что холодно.' },
+      { l: 20, h: '所以', p: 'suǒyǐ', ru: 'поэтому', comp: '所 + 以', ex: '所以常吃火锅。— Поэтому часто едят хого.' },
+      { l: 20, h: '或者', p: 'huòzhě', ru: 'или (в утверждении)', comp: '或 + 者', ex: '喝茶或者咖啡。— Пить чай или кофе.' },
+      { l: 20, h: '音乐会', p: 'yīnyuèhuì', ru: 'концерт', comp: '音+乐+会', ex: '听音乐会。— Пойти на концерт.' },
+      { l: 20, h: '习惯', p: 'xíguàn', ru: 'привыкнуть; привычка', comp: '习 + 惯', ex: '我已经习惯了。— Я уже привык.' },
+      { l: 20, h: '出租车', p: 'chūzūchē', ru: 'такси', comp: '出+租+车', ex: '坐出租车去。— Поехать на такси.' },
+      { l: 20, h: '又', p: 'yòu', ru: 'опять; снова (в прошлом)', comp: '独体字', ex: '你又来晚了。— Ты опять опоздал.' },
+      { l: 20, h: '再', p: 'zài', ru: 'ещё; снова (в будущем)', comp: '独体字', ex: '明天再来。— Приходи завтра снова.' }
+    ];
+
+    // =========================================================================
+    // ДАННЫЕ: Грамматические упражнения (mc — выбор, build — сборка)
+    // =========================================================================
+    const GRAMMAR_EXERCISES = [
+      { id: 'g1', d: 1, type: 'mc', q: 'Как правильно сказать «Он очень занят»?', opts: ['他是很忙。', '他很忙。', '他忙很。'], ans: 1, exp: 'С качественным прилагательным связка 是 не ставится.' },
+      { id: 'g2', d: 1, type: 'build', q: 'Соберите фразу «Где находится столовая?»:', tokens: ['餐厅', '在', '哪儿', '？'], ans: '餐厅在哪儿？', exp: 'Вопросительное слово 哪儿 ставится на место ответа.' },
+      { id: 'g3', d: 2, type: 'mc', q: 'Выберите правильный вопрос с частицей 吗:', opts: ['你忙吗？', '你吗忙？', '吗你忙？'], ans: 0, exp: 'Частица 吗 всегда ставится в самом конце предложения.' },
+      { id: 'g4', d: 3, type: 'mc', q: 'Как правильно сказать «У меня нет собаки»?', opts: ['我不有小狗。', '我没有小狗。', '我没小狗有。'], ans: 1, exp: 'Глагол 有 отрицается только наречием 没.' },
+      { id: 'g5', d: 3, type: 'build', q: 'Соберите «Два младших брата»:', tokens: ['两', '个', '弟弟'], ans: '两个弟弟', exp: 'Перед счётным словом вместо 二 ставится 两.' },
+      { id: 'g6', d: 4, type: 'mc', q: 'Какой порядок верный для даты «17 декабря 2026 года»?', opts: ['17号 12月 2026年', '2026年 12月 17日', '12月 17日 2026年'], ans: 1, exp: 'В китайском даты всегда идут от большего к меньшему.' },
+      { id: 'g7', d: 5, type: 'mc', q: '«Ты будешь кофе или чай?» — какое «или» нужно?', opts: ['或者', '还是', '可是'], ans: 1, exp: 'В вопросительных предложениях с выбором используется 还是.' },
+      { id: 'g8', d: 6, type: 'mc', q: 'Как сказать «Он говорит по-китайски очень бегло»?', opts: ['他说汉语非常流利得。', '他说汉语说得非常流利。', '他得说汉语非常流利。'], ans: 1, exp: 'С дополнением глагол повторяется перед 得.' },
+      { id: 'g9', d: 6, type: 'build', q: 'Соберите предложение с 把 «Я забыл об этом деле»:', tokens: ['我', '把', '这事儿', '忘了。'], ans: '我把这事儿忘了。', exp: 'Схема: Подлежащее + 把 + Конкретный объект + Глагол + результат.' },
+      { id: 'g10', d: 6, type: 'mc', q: 'Какое сравнение построено ПРАВИЛЬНО?', opts: ['这件比那件很贵。', '这件比那件贵多了。', '这件比那件非常贵。'], ans: 1, exp: 'С предлогом 比 нельзя ставить 很/非常 перед прилагательным.' },
+      { id: 'g11', d: 7, type: 'mc', q: 'Как сказать «Я не расслышал / не понял»?', opts: ['我不听懂。', '我没听懂。', '我懂没听。'], ans: 1, exp: 'Комплемент результата отрицается через 没(有).' },
+      { id: 'g12', d: 7, type: 'build', q: 'Соберите «Китайская живопись отличается от масляной»:', tokens: ['中国画', '跟', '油画', '不一样。'], ans: '中国画跟油画不一样。', exp: 'Схема сравнения: A + 跟 + B + (不)一样.' },
+      { id: 'g13', d: 7, type: 'mc', q: 'Выберите правильный вариант для «Приходи завтра снова!»:', opts: ['明天又来！', '明天再来！', '又明天来！'], ans: 1, exp: 'Для повторного действия в будущем используется 再, а для прошлого — 又.' }
+    ];
+
+    // =========================================================================
+    // ДАННЫЕ: Тексты для чтения и понимания
+    // =========================================================================
+    const READINGS = [
+      {
+        id: 'r1', d: 1,
+        title: '你好，我叫丁力波',
+        zh: '陆雨平：你好！你忙吗？\n丁力波：我不忙。我学习汉语，她是我的老师。\n陆雨平：她是哪国人？\n丁力波：她是中国人。',
+        py: 'Lù Yǔpíng: Nǐ hǎo! Nǐ máng ma?\nDīng Lìbō: Wǒ bù máng. Wǒ xuéxí Hànyǔ, tā shì wǒ de lǎoshī.\nLù Yǔpíng: Tā shì nǎ guó rén?\nDīng Lìbō: Tā shì Zhōngguó rén.',
+        ru: 'Лу Юйпин: Привет! Ты занят?\nДин Либо: Я не занят. Я учу китайский язык, она моя учительница.\nЛу Юйпин: Из какой она страны?\nДин Либо: Она китаянка.',
+        qs: [
+          { q: 'Занят ли Дин Либо?', opts: ['Да, очень занят', 'Нет, не занят', 'Неизвестно'], ans: 1 },
+          { q: 'Кто учительница по национальности?', opts: ['Англичанка', 'Канадка', 'Китаянка'], ans: 2 }
+        ]
+      },
+      {
+        id: 'r2', d: 3,
+        title: '我们家的照片',
+        zh: '这是我们家的照片。我家有四口人：爸爸、妈妈、哥哥和我。我们没有小狗。我现在在语言学院学习汉语，我很喜欢我的专业。',
+        py: 'Zhè shì wǒmen jiā de zhàopiàn. Wǒ jiā yǒu sì kǒu rén: bàba, māma, gēge hé wǒ. Wǒmen méiyǒu xiǎo gǒu. Wǒ xiànzài zài Yǔyán Xuéyuàn xuéxí Hànyǔ, wǒ hěn xǐhuan wǒ de zhuānyè.',
+        ru: 'Это фотография нашей семьи. В моей семье четыре человека: папа, мама, старший брат и я. У нас нет собачки. Сейчас я учу китайский в Институте языков, мне очень нравится моя специальность.',
+        qs: [
+          { q: 'Сколько человек в семье?', opts: ['3', '4', '5'], ans: 1 },
+          { q: 'Есть ли у них собака?', opts: ['Да', 'Нет'], ans: 1 }
+        ]
+      },
+      {
+        id: 'r3', d: 6,
+        title: '去银行换钱',
+        zh: '林娜今天来得真早。她要去银行换钱，明天她要去上海旅行。她刚从西安回北京，她说在西安玩儿得非常好。她觉得上海的东西不比北京的贵。',
+        py: 'Lín Nà jīntiān lái de zhēn zǎo. Tā yào qù yínháng huàn qián, míngtiān tā yào qù Shànghǎi lǚxíng. Tā gāng cóng Xī\'ān huí Běijīng, tā shuō zài Xī\'ān wánr de fēicháng hǎo. Tā juéde Shànghǎi de dōngxi bù bǐ Běijīng de guì.',
+        ru: 'Линь На сегодня пришла очень рано. Она собирается в банк поменять деньги, завтра она поедет путешествовать в Шанхай. Она только что вернулась из Сианя в Пекин и говорит, что в Сиане было очень здорово. Она считает, что вещи в Шанхае не дороже пекинских.',
+        qs: [
+          { q: 'Зачем Линь На пошла в банк?', opts: ['Взять книгу', 'Поменять деньги', 'Отправить посылку'], ans: 1 },
+          { q: 'Куда она поедет завтра?', opts: ['В Сиань', 'В Шанхай', 'В Лондон'], ans: 1 }
+        ]
+      },
+      {
+        id: 'r4', d: 7,
+        title: '过新年吃火锅',
+        zh: '今天过新年，因为天气很冷，所以我们都去宋华家吃火锅。中国画跟油画不一样，丁力波画了一匹马送给宋华。晚上他们还要坐出租车去听音乐会。',
+        py: 'Jīntiān guò xīnnián, yīnwèi tiānqì hěn lěng, suǒyǐ wǒmen dōu qù Sòng Huá jiā chī huǒguō. Zhōngguóhuà gēn yóuhuà bù yíyàng, Dīng Lìbō huà le yì pǐ mǎ sòng gěi Sòng Huá. Wǎnshang tāmen hái yào zuò chūzūchē qù tīng yīnyuèhuì.',
+        ru: 'Сегодня празднуют Новый год. Поскольку погода очень холодная, мы все идём к Сун Хуа есть хого. Китайская живопись отличается от масляной, Дин Либо нарисовал лошадь в подарок Сун Хуа. Вечером они ещё поедут на такси слушать концерт.',
+        qs: [
+          { q: 'Почему они идут есть хого?', opts: ['Потому что холодно', 'Потому что жарко', 'Потому что это дёшево'], ans: 0 },
+          { q: 'На чём они поедут на концерт?', opts: ['На автобусе', 'На метро', 'На такси'], ans: 2 }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // СОСТОЯНИЕ И LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'hanyuy_zr501_v2';
+    let state = {
+      selectedDay: 1,
+      activeTab: 'vocab',
+      vocabSubmode: 'cards',
+      cardIndex: 0,
+      cardFlipped: false,
+      showCardPinyin: false,
+      onlyReview: false,
+      quizDir: 'zh2ru',
+      quizStreak: 0,
+      currentQuizItem: null,
+      quizAnswered: false,
+      writeIndex: 0,
+      dictIndex: 0,
+      knownWords: {},
+      reviewWords: {},
+      solvedTasks: {}
+    };
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          state.knownWords = p.knownWords || {};
+          state.reviewWords = p.reviewWords || {};
+          state.solvedTasks = p.solvedTasks || {};
+        }
+      } catch (e) {}
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          knownWords: state.knownWords,
+          reviewWords: state.reviewWords,
+          solvedTasks: state.solvedTasks
+        }));
+      } catch (e) {}
+      updateStatsUI();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function speakZh(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Озвучка не поддерживается в этом браузере.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      u.rate = 0.85;
+      window.speechSynthesis.speak(u);
+    }
+
+    function stripTones(str) {
+      return (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '');
+    }
+
+    function getFilteredVocab() {
+      let list = state.selectedDay === 0 ? VOCAB : VOCAB.filter(w => w.l === state.selectedDay);
+      if (state.onlyReview) {
+        const rev = list.filter(w => state.reviewWords[w.h]);
+        return rev.length ? rev : list;
+      }
+      return list;
+    }
+
+    function getFilteredGrammarSheets() {
+      return state.selectedDay === 0
+        ? GRAMMAR_SHEETS
+        : GRAMMAR_SHEETS.filter(g => g.l.includes(state.selectedDay));
+    }
+
+    function getFilteredGrammarExercises() {
+      if (state.selectedDay === 0) return GRAMMAR_EXERCISES;
+      const lessonToDay = {
+        1:1, 2:1, 3:1, 4:2, 5:2, 6:2, 7:3, 8:3, 9:4, 10:4, 11:4, 12:5, 13:5, 14:5,
+        15:6, 16:6, 17:6, 18:7, 19:7, 20:7
+      };
+      return GRAMMAR_EXERCISES.filter(g => g.d === lessonToDay[state.selectedDay]);
+    }
+
+    function getFilteredReadings() {
+      if (state.selectedDay === 0) return READINGS;
+      const lessonToDay = {
+        1:1, 2:1, 3:1, 4:2, 5:2, 6:2, 7:3, 8:3, 9:4, 10:4, 11:4, 12:5, 13:5, 14:5,
+        15:6, 16:6, 17:6, 18:7, 19:7, 20:7
+      };
+      const f = READINGS.filter(r => r.d === lessonToDay[state.selectedDay]);
+      return f.length ? f : READINGS;
+    }
+
+    function updateStatsUI() {
+      const totalWords = VOCAB.length;
+      const knownCount = Object.keys(state.knownWords).length;
+      const totalTasks = GRAMMAR_EXERCISES.length + READINGS.reduce((a, r) => a + r.qs.length, 0);
+      const solvedCount = Object.keys(state.solvedTasks).length;
+
+      document.getElementById('stat-words').textContent = knownCount;
+      document.getElementById('stat-words-total').textContent = totalWords;
+      document.getElementById('stat-tasks').textContent = solvedCount;
+      document.getElementById('stat-tasks-total').textContent = totalTasks;
+      const pct = Math.min(100, Math.round(((knownCount + solvedCount) / (totalWords + totalTasks)) * 100));
+      document.getElementById('stat-progress-bar').style.width = pct + '%';
+    }
+
+    function renderDaySelector() {
+      const container = document.getElementById('day-selector');
+      container.innerHTML = LESSONS.map(les => {
+        const active = state.selectedDay === les.id;
+        return `<button data-day="${les.id}" class="shrink-0 px-3 py-1.5 rounded-xl text-left border transition-all ${
+          active ? 'bg-indigoDeep text-white border-indigoDeep shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-indigoDeep/40'
+        }">
+          <div class="text-xs font-bold leading-tight">${les.label}</div>
+          <div class="text-[10px] font-zh ${active ? 'text-slate-200' : 'text-slate-400'}">${les.sub}</div>
+        </button>`;
+      }).join('');
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedDay = Number(btn.dataset.day);
+          state.cardIndex = 0;
+          state.writeIndex = 0;
+          state.dictIndex = 0;
+          state.cardFlipped = false;
+          renderAll();
+        });
+      });
+    }
+
+    function renderTabs() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap ${
+          active ? 'bg-sealRed text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+        }`;
+      });
+      document.getElementById('tab-vocab').classList.toggle('hidden', state.activeTab !== 'vocab');
+      document.getElementById('tab-writing').classList.toggle('hidden', state.activeTab !== 'writing');
+      document.getElementById('tab-grammar').classList.toggle('hidden', state.activeTab !== 'grammar');
+      document.getElementById('tab-reading').classList.toggle('hidden', state.activeTab !== 'reading');
+      if (state.activeTab === 'writing') setTimeout(resizeCanvas, 20);
+    }
+
+    // --- Вкладка 1: Карточки ---
+    function renderVocab() {
+      const list = getFilteredVocab();
+      document.getElementById('vocab-count-badge').textContent = `${list.length} слов`;
+      const isCards = state.vocabSubmode === 'cards';
+      document.getElementById('vocab-cards-view').classList.toggle('hidden', !isCards);
+      document.getElementById('vocab-quiz-view').classList.toggle('hidden', isCards);
+      document.getElementById('submode-cards').className = `px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${isCards ? 'bg-indigoDeep text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+      document.getElementById('submode-quiz').className = `px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${!isCards ? 'bg-indigoDeep text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+      if (!list.length) return;
+      if (state.cardIndex >= list.length) state.cardIndex = 0;
+
+      const item = list[state.cardIndex];
+      document.getElementById('card-index-label').textContent = `Карточка ${state.cardIndex + 1} из ${list.length}`;
+      const badge = document.getElementById('card-status-badge');
+      if (state.knownWords[item.h]) {
+        badge.textContent = '✓ Знаю';
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-xs';
+      } else if (state.reviewWords[item.h]) {
+        badge.textContent = '↻ Повторить';
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-xs';
+      } else {
+        badge.textContent = 'Новое слово';
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium text-xs';
+      }
+
+      document.getElementById('card-lesson-front').textContent = `Урок ${item.l}`;
+      document.getElementById('card-lesson-back').textContent = `Урок ${item.l}`;
+      document.getElementById('card-hanzi').textContent = item.h;
+      document.getElementById('card-hanzi-back').textContent = item.h;
+      document.getElementById('card-pinyin-front').textContent = item.p;
+      document.getElementById('card-pinyin-front').classList.toggle('hidden', !state.showCardPinyin);
+      document.getElementById('card-pinyin-back').textContent = item.p;
+      document.getElementById('card-ru-back').textContent = item.ru;
+      document.getElementById('card-comp-back').textContent = item.comp ? `Компоненты: ${item.comp}` : '';
+      document.getElementById('card-comp-back').classList.toggle('hidden', !item.comp);
+
+      const parts = (item.ex || '').split('—');
+      document.getElementById('card-ex-zh').textContent = parts[0] ? parts[0].trim() : '';
+      document.getElementById('card-ex-ru').textContent = parts[1] ? parts[1].trim() : '';
+      document.getElementById('flashcard-inner').classList.toggle('is-flipped', state.cardFlipped);
+      if (!isCards) renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const list = getFilteredVocab();
+      if (list.length < 4) return;
+      state.quizAnswered = false;
+      const target = list[Math.floor(Math.random() * list.length)];
+      state.currentQuizItem = target;
+      const distractors = [];
+      while (distractors.length < 3) {
+        const c = list[Math.floor(Math.random() * list.length)];
+        if (c.h !== target.h && !distractors.some(x => x.h === c.h)) distractors.push(c);
+      }
+      const opts = [target, ...distractors].sort(() => Math.random() - 0.5);
+      const qEl = document.getElementById('quiz-question');
+      const speakBtn = document.getElementById('btn-quiz-speak');
+      if (state.quizDir === 'zh2ru') {
+        qEl.textContent = target.h;
+        qEl.className = 'font-zh text-5xl sm:text-6xl font-bold text-indigoDeep my-4';
+        speakBtn.classList.remove('hidden');
+      } else {
+        qEl.textContent = target.ru;
+        qEl.className = 'text-2xl sm:text-3xl font-bold text-indigoDeep my-4';
+        speakBtn.classList.add('hidden');
+      }
+      document.getElementById('quiz-feedback').textContent = '';
+      document.getElementById('btn-quiz-next').classList.add('hidden');
+      document.getElementById('quiz-streak').textContent = state.quizStreak;
+
+      const optWrap = document.getElementById('quiz-options');
+      optWrap.innerHTML = opts.map(o => {
+        const label = state.quizDir === 'zh2ru'
+          ? `<div class="text-sm font-semibold text-ink">${o.ru}</div><div class="text-xs text-sealRed">${o.p}</div>`
+          : `<div class="font-zh text-2xl font-bold text-indigoDeep">${o.h}</div><div class="text-xs text-slate-500">${o.p}</div>`;
+        return `<button data-h="${o.h}" class="quiz-opt p-3.5 rounded-2xl border border-slate-200 hover:border-indigoDeep bg-slate-50 hover:bg-white transition-all text-center">${label}</button>`;
+      }).join('');
+
+      optWrap.querySelectorAll('.quiz-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.quizAnswered) return;
+          state.quizAnswered = true;
+          if (btn.dataset.h === target.h) {
+            state.quizStreak++;
+            btn.className = 'quiz-opt p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-center';
+            document.getElementById('quiz-feedback').innerHTML = `<span class="text-emerald-700">Верно! ${target.h} (${target.p}) — ${target.ru}</span>`;
+            state.knownWords[target.h] = true;
+            delete state.reviewWords[target.h];
+            saveProgress();
+          } else {
+            state.quizStreak = 0;
+            btn.className = 'quiz-opt p-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50 text-center';
+            optWrap.querySelector(`[data-h="${target.h}"]`).className = 'quiz-opt p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-center';
+            document.getElementById('quiz-feedback').innerHTML = `<span class="text-rose-700">Неверно. Правильно: ${target.h} (${target.p}) — ${target.ru}</span>`;
+          }
+          document.getElementById('quiz-streak').textContent = state.quizStreak;
+          document.getElementById('btn-quiz-next').classList.remove('hidden');
+        });
+      });
+    }
+
+    // --- Вкладка 2: Прописи (Canvas) и диктант ---
+    let strokes = [];
+    let currentStroke = null;
+    let isDrawing = false;
+
+    function getCanvas() { return document.getElementById('write-canvas'); }
+    function resizeCanvas() {
+      const c = getCanvas();
+      if (!c) return;
+      const rect = c.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      c.width = rect.width;
+      c.height = rect.height;
+      redrawCanvas();
+    }
+
+    function redrawCanvas() {
+      const c = getCanvas();
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#1E2A4A';
+      ctx.lineWidth = Math.max(6, c.width * 0.032);
+      strokes.forEach(st => {
+        if (st.length < 2) return;
+        ctx.beginPath();
+        ctx.moveTo(st[0].x * c.width, st[0].y * c.height);
+        for (let i = 1; i < st.length; i++) ctx.lineTo(st[i].x * c.width, st[i].y * c.height);
+        ctx.stroke();
+      });
+    }
+
+    function renderWriting() {
+      const list = getFilteredVocab();
+      if (!list.length) return;
+      if (state.writeIndex >= list.length) state.writeIndex = 0;
+      if (state.dictIndex >= list.length) state.dictIndex = 0;
+
+      const wItem = list[state.writeIndex];
+      document.getElementById('write-target-hanzi').textContent = wItem.h;
+      document.getElementById('write-target-pinyin').textContent = wItem.p;
+      document.getElementById('write-target-ru').textContent = wItem.ru;
+      const ghost = document.getElementById('write-ghost');
+      ghost.textContent = wItem.h;
+      ghost.className = `font-zh absolute inset-0 flex items-center justify-center select-none pointer-events-none leading-none text-slate-200/80 ${
+        wItem.h.length > 2 ? 'text-[64px]' : wItem.h.length === 2 ? 'text-[92px]' : 'text-[145px]'
+      }`;
+      ghost.classList.toggle('hidden', !document.getElementById('toggle-write-ghost').checked);
+
+      const dItem = list[state.dictIndex];
+      document.getElementById('dict-lesson').textContent = `Урок ${dItem.l}`;
+      document.getElementById('dict-ru').textContent = dItem.ru;
+      document.getElementById('dict-hint-box').textContent = dItem.p;
+      document.getElementById('dict-hint-box').classList.add('hidden');
+      document.getElementById('dict-input').value = '';
+      document.getElementById('dict-feedback').textContent = '';
+    }
+
+    // --- Вкладка 3: Грамматика ---
+    function renderGrammar() {
+      const sheets = getFilteredGrammarSheets();
+      document.getElementById('grammar-cheatsheets').innerHTML = sheets.length ? sheets.map(s => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-sm font-bold text-indigoDeep leading-snug">${s.title}</h3>
+            <span class="shrink-0 text-[10px] font-semibold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">Ур. ${s.l.join(', ')}</span>
+          </div>
+          <div class="text-xs font-semibold text-sealRed bg-rose-50/80 border border-rose-100 rounded-xl px-3 py-2">${s.formula}</div>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${s.desc}</p>
+          <div class="space-y-1 pt-2 border-t border-slate-100 text-xs">
+            <div class="flex gap-2 items-start text-emerald-800 bg-emerald-50/70 rounded-lg px-2.5 py-1.5">
+              <span class="font-bold shrink-0">✓</span>
+              <span class="font-zh">${s.good}</span>
+            </div>
+            <div class="flex gap-2 items-start text-rose-800 bg-rose-50/60 rounded-lg px-2.5 py-1.5">
+              <span class="font-bold shrink-0">✗</span>
+              <span class="font-zh line-through opacity-80">${s.bad}</span>
+            </div>
+          </div>
+        </div>
+      `).join('') : '<div class="text-xs text-slate-400 bg-white p-4 rounded-2xl border border-slate-200">Для этого урока нет отдельного нового правила — выберите «Все уроки», чтобы увидеть весь справочник.</div>';
+
+      const exs = getFilteredGrammarExercises();
+      document.getElementById('grammar-count-badge').textContent = `${exs.length} заданий`;
+      const exWrap = document.getElementById('grammar-exercises');
+      exWrap.innerHTML = exs.map((ex, idx) => {
+        const solved = !!state.solvedTasks[ex.id];
+        if (ex.type === 'mc') {
+          return `<div class="bg-white rounded-2xl border ${solved ? 'border-emerald-300' : 'border-slate-200'} p-4 sm:p-5 shadow-sm space-y-3" data-ex-id="${ex.id}">
+            <div class="text-sm font-semibold text-ink"><span class="text-slate-400 mr-1.5">#${idx+1}</span>${ex.q} ${solved ? '<span class="text-emerald-600 text-xs ml-1">✓</span>' : ''}</div>
+            <div class="grid grid-cols-1 gap-2">
+              ${ex.opts.map((o, oi) => `<button data-oi="${oi}" class="g-mc-btn font-zh text-left px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-indigoDeep bg-slate-50 hover:bg-white text-sm transition-all">${o}</button>`).join('')}
+            </div>
+            <div class="g-fb text-xs hidden p-2.5 rounded-xl"></div>
+          </div>`;
+        }
+        const shuffled = [...ex.tokens].sort(() => Math.random() - 0.5);
+        return `<div class="bg-white rounded-2xl border ${solved ? 'border-emerald-300' : 'border-slate-200'} p-4 sm:p-5 shadow-sm space-y-3" data-ex-id="${ex.id}">
+          <div class="text-sm font-semibold text-ink"><span class="text-slate-400 mr-1.5">#${idx+1}</span>${ex.q} ${solved ? '<span class="text-emerald-600 text-xs ml-1">✓</span>' : ''}</div>
+          <div class="g-build-area min-h-[44px] flex flex-wrap gap-2 p-2.5 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50"></div>
+          <div class="g-build-pool flex flex-wrap gap-2">
+            ${shuffled.map(t => `<button data-tok="${t}" class="g-tok-btn font-zh px-3 py-1.5 rounded-lg bg-indigoDeep text-white text-sm hover:bg-indigoSoft transition-colors">${t}</button>`).join('')}
+          </div>
+          <div class="flex gap-2">
+            <button class="g-check-btn px-4 py-1.5 rounded-lg bg-sealRed hover:bg-sealRedHover text-white text-xs font-semibold">Проверить</button>
+            <button class="g-clear-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium">Очистить</button>
+          </div>
+          <div class="g-fb text-xs hidden p-2.5 rounded-xl"></div>
+        </div>`;
+      }).join('');
+
+      exWrap.querySelectorAll('.g-mc-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('[data-ex-id]');
+          const ex = exs.find(x => x.id === card.dataset.exId);
+          const fb = card.querySelector('.g-fb');
+          fb.classList.remove('hidden');
+          if (Number(btn.dataset.oi) === ex.ans) {
+            btn.className = 'g-mc-btn font-zh text-left px-3.5 py-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-sm';
+            fb.className = 'g-fb text-xs p-2.5 rounded-xl bg-emerald-50 text-emerald-800';
+            fb.textContent = `✓ Верно! ${ex.exp}`;
+            state.solvedTasks[ex.id] = true;
+            saveProgress();
+          } else {
+            btn.className = 'g-mc-btn font-zh text-left px-3.5 py-2.5 rounded-xl border-2 border-rose-400 bg-rose-50 text-sm';
+            fb.className = 'g-fb text-xs p-2.5 rounded-xl bg-rose-50 text-rose-800';
+            fb.textContent = `Попробуйте ещё. ${ex.exp}`;
+          }
+        });
+      });
+
+      exWrap.querySelectorAll('[data-ex-id]').forEach(card => {
+        const pool = card.querySelector('.g-build-pool');
+        if (!pool) return;
+        const area = card.querySelector('.g-build-area');
+        const ex = exs.find(x => x.id === card.dataset.exId);
+        const fb = card.querySelector('.g-fb');
+        pool.querySelectorAll('.g-tok-btn').forEach(tok => {
+          tok.addEventListener('click', () => {
+            if (tok.parentElement === pool) area.appendChild(tok);
+            else pool.appendChild(tok);
+          });
+        });
+        card.querySelector('.g-clear-btn').addEventListener('click', () => {
+          Array.from(area.children).forEach(ch => pool.appendChild(ch));
+          fb.classList.add('hidden');
+        });
+        card.querySelector('.g-check-btn').addEventListener('click', () => {
+          const built = Array.from(area.children).map(ch => ch.dataset.tok).join('');
+          fb.classList.remove('hidden');
+          if (built === ex.ans) {
+            fb.className = 'g-fb text-xs p-2.5 rounded-xl bg-emerald-50 text-emerald-800';
+            fb.textContent = `✓ Отлично! «${ex.ans}». ${ex.exp}`;
+            state.solvedTasks[ex.id] = true;
+            saveProgress();
+          } else {
+            fb.className = 'g-fb text-xs p-2.5 rounded-xl bg-rose-50 text-rose-800';
+            fb.textContent = `Правильный порядок: ${ex.ans}. ${ex.exp}`;
+          }
+        });
+      });
+    }
+
+    // --- Вкладка 4: Чтение ---
+    function renderReading() {
+      const list = getFilteredReadings();
+      const wrap = document.getElementById('reading-container');
+      wrap.innerHTML = list.map(r => `
+        <article class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4" data-rid="${r.id}">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <h3 class="text-lg font-bold text-indigoDeep font-zh">${r.title}</h3>
+            <div class="flex flex-wrap gap-2">
+              <button class="r-toggle-py px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">Пиньинь</button>
+              <button class="r-toggle-ru px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">Перевод</button>
+              <button class="r-speak px-3 py-1.5 rounded-lg bg-indigoDeep hover:bg-indigoSoft text-white text-xs font-medium">🔊 Озвучить</button>
+            </div>
+          </div>
+          <div class="font-zh text-lg sm:text-xl leading-loose text-ink whitespace-pre-line">${r.zh}</div>
+          <div class="r-py hidden text-sm text-sealRed bg-rose-50/50 border border-rose-100 rounded-xl p-3 whitespace-pre-line">${r.py}</div>
+          <div class="r-ru hidden text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3 whitespace-pre-line">${r.ru}</div>
+          <div class="pt-3 border-t border-slate-100 space-y-3">
+            ${r.qs.map((q, qi) => {
+              const qid = `${r.id}_q${qi}`;
+              return `<div class="space-y-2" data-qid="${qid}" data-ans="${q.ans}">
+                <div class="text-sm font-semibold text-ink">${qi+1}. ${q.q}</div>
+                <div class="flex flex-wrap gap-2">
+                  ${q.opts.map((opt, oi) => `<button data-oi="${oi}" class="r-q-btn px-3 py-1.5 rounded-xl border border-slate-200 hover:border-indigoDeep bg-white text-xs sm:text-sm text-slate-700">${opt}</button>`).join('')}
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </article>
+      `).join('');
+
+      wrap.querySelectorAll('article').forEach(art => {
+        const r = list.find(x => x.id === art.dataset.rid);
+        art.querySelector('.r-toggle-py').addEventListener('click', () => art.querySelector('.r-py').classList.toggle('hidden'));
+        art.querySelector('.r-toggle-ru').addEventListener('click', () => art.querySelector('.r-ru').classList.toggle('hidden'));
+        art.querySelector('.r-speak').addEventListener('click', () => speakZh(r.zh));
+        art.querySelectorAll('[data-qid]').forEach(qb => {
+          const ans = Number(qb.dataset.ans);
+          qb.querySelectorAll('.r-q-btn').forEach(b => {
+            b.addEventListener('click', () => {
+              if (Number(b.dataset.oi) === ans) {
+                b.className = 'r-q-btn px-3 py-1.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-xs sm:text-sm text-emerald-800 font-semibold';
+                state.solvedTasks[qb.dataset.qid] = true;
+                saveProgress();
+              } else {
+                b.className = 'r-q-btn px-3 py-1.5 rounded-xl border-2 border-rose-400 bg-rose-50 text-xs sm:text-sm text-rose-800';
+              }
+            });
+          });
+        });
+      });
+    }
+
+    function renderAll() {
+      renderDaySelector();
+      renderTabs();
+      renderVocab();
+      renderWriting();
+      renderGrammar();
+      renderReading();
+      updateStatsUI();
+    }
+
+    // =========================================================================
+    // ИНИЦИАЛИЗАЦИЯ
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadProgress();
+      renderAll();
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          renderTabs();
+        });
+      });
+
+      document.getElementById('submode-cards').addEventListener('click', () => { state.vocabSubmode = 'cards'; renderVocab(); });
+      document.getElementById('submode-quiz').addEventListener('click', () => { state.vocabSubmode = 'quiz'; renderVocab(); });
+
+      document.getElementById('flashcard-container').addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        state.cardFlipped = !state.cardFlipped;
+        document.getElementById('flashcard-inner').classList.toggle('is-flipped', state.cardFlipped);
+      });
+
+      document.getElementById('btn-speak-front').addEventListener('click', () => { const it = getFilteredVocab()[state.cardIndex]; if (it) speakZh(it.h); });
+      document.getElementById('btn-speak-back').addEventListener('click', () => { const it = getFilteredVocab()[state.cardIndex]; if (it) speakZh(it.h); });
+      document.getElementById('btn-prev-card').addEventListener('click', () => { const l = getFilteredVocab().length; state.cardIndex = (state.cardIndex - 1 + l) % l; state.cardFlipped = false; renderVocab(); });
+      document.getElementById('btn-next-card').addEventListener('click', () => { const l = getFilteredVocab().length; state.cardIndex = (state.cardIndex + 1) % l; state.cardFlipped = false; renderVocab(); });
+      document.getElementById('btn-mark-known').addEventListener('click', () => {
+        const list = getFilteredVocab(); const it = list[state.cardIndex]; if (!it) return;
+        state.knownWords[it.h] = true; delete state.reviewWords[it.h]; saveProgress();
+        state.cardIndex = (state.cardIndex + 1) % list.length; state.cardFlipped = false; renderVocab();
+      });
+      document.getElementById('btn-mark-review').addEventListener('click', () => {
+        const list = getFilteredVocab(); const it = list[state.cardIndex]; if (!it) return;
+        state.reviewWords[it.h] = true; delete state.knownWords[it.h]; saveProgress();
+        state.cardIndex = (state.cardIndex + 1) % list.length; state.cardFlipped = false; renderVocab();
+      });
+      document.getElementById('toggle-card-pinyin').addEventListener('change', e => { state.showCardPinyin = e.target.checked; renderVocab(); });
+      document.getElementById('toggle-only-review').addEventListener('change', e => { state.onlyReview = e.target.checked; state.cardIndex = 0; renderVocab(); });
+
+      document.getElementById('btn-quiz-next').addEventListener('click', renderQuizQuestion);
+      document.getElementById('btn-quiz-speak').addEventListener('click', () => { if (state.currentQuizItem) speakZh(state.currentQuizItem.h); });
+      document.getElementById('btn-quiz-toggle-dir').addEventListener('click', e => {
+        state.quizDir = state.quizDir === 'zh2ru' ? 'ru2zh' : 'zh2ru';
+        e.target.textContent = state.quizDir === 'zh2ru' ? 'Режим: Иероглиф → Перевод' : 'Режим: Перевод → Иероглиф';
+        renderQuizQuestion();
+      });
+
+      // События холста прописей
+      const canvas = getCanvas();
+      function getPos(e) {
+        const r = canvas.getBoundingClientRect();
+        const t = e.touches ? e.touches[0] : e;
+        return { x: (t.clientX - r.left) / r.width, y: (t.clientY - r.top) / r.height };
+      }
+      function startDraw(e) { e.preventDefault(); isDrawing = true; currentStroke = [getPos(e)]; strokes.push(currentStroke); redrawCanvas(); }
+      function moveDraw(e) { if (!isDrawing) return; e.preventDefault(); currentStroke.push(getPos(e)); redrawCanvas(); }
+      function endDraw() { isDrawing = false; currentStroke = null; }
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', moveDraw, { passive: false });
+      canvas.addEventListener('touchend', endDraw);
+      window.addEventListener('resize', resizeCanvas);
+
+      document.getElementById('toggle-write-ghost').addEventListener('change', e => {
+        document.getElementById('write-ghost').classList.toggle('hidden', !e.target.checked);
+      });
+      document.getElementById('btn-write-clear').addEventListener('click', () => { strokes = []; redrawCanvas(); });
+      document.getElementById('btn-write-undo').addEventListener('click', () => { strokes.pop(); redrawCanvas(); });
+      document.getElementById('btn-write-speak').addEventListener('click', () => { const it = getFilteredVocab()[state.writeIndex]; if (it) speakZh(it.h); });
+      document.getElementById('btn-write-prev').addEventListener('click', () => { const l = getFilteredVocab().length; state.writeIndex = (state.writeIndex - 1 + l) % l; strokes = []; redrawCanvas(); renderWriting(); });
+      document.getElementById('btn-write-next').addEventListener('click', () => { const l = getFilteredVocab().length; state.writeIndex = (state.writeIndex + 1) % l; strokes = []; redrawCanvas(); renderWriting(); });
+
+      // Диктант с клавиатуры
+      document.getElementById('btn-dict-hint').addEventListener('click', () => { document.getElementById('dict-hint-box').classList.remove('hidden'); });
+      document.getElementById('btn-dict-reveal').addEventListener('click', () => {
+        const it = getFilteredVocab()[state.dictIndex];
+        if (it) document.getElementById('dict-feedback').innerHTML = `<span class="text-indigoDeep">Ответ: <b class="font-zh text-base">${it.h}</b> (${it.p})</span>`;
+      });
+      document.getElementById('btn-dict-check').addEventListener('click', () => {
+        const it = getFilteredVocab()[state.dictIndex]; if (!it) return;
+        const val = document.getElementById('dict-input').value.trim();
+        const fb = document.getElementById('dict-feedback');
+        if (!val) { fb.innerHTML = '<span class="text-amber-700">Введите ответ.</span>'; return; }
+        if (val === it.h || stripTones(val) === stripTones(it.p)) {
+          fb.innerHTML = `<span class="text-emerald-700">✓ Верно! <b class="font-zh">${it.h}</b> (${it.p})</span>`;
+          state.knownWords[it.h] = true; delete state.reviewWords[it.h]; saveProgress();
+        } else {
+          fb.innerHTML = `<span class="text-rose-700">Неверно. Попробуйте ещё раз или нажмите «Ответ».</span>`;
+        }
+      });
+      document.getElementById('dict-input').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btn-dict-check').click(); });
+      document.getElementById('btn-dict-next').addEventListener('click', () => { const l = getFilteredVocab().length; state.dictIndex = (state.dictIndex + 1) % l; renderWriting(); });
+
+      document.getElementById('btn-reset-progress').addEventListener('click', () => {
+        state.knownWords = {}; state.reviewWords = {}; state.solvedTasks = {}; state.quizStreak = 0;
+        saveProgress(); renderAll(); showToast('Прогресс сброшен.');
+      });
+
+      // Удобная прокрутка уроков на ПК (кнопки и колесико мыши)
+      const daySel = document.getElementById('day-selector');
+      document.getElementById('btn-lessons-left').addEventListener('click', () => {
+        daySel.scrollBy({ left: -280, behavior: 'smooth' });
+      });
+      document.getElementById('btn-lessons-right').addEventListener('click', () => {
+        daySel.scrollBy({ left: 280, behavior: 'smooth' });
+      });
+      daySel.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          daySel.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+
+      // Горячие клавиши для карточек на ПК
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (state.activeTab === 'vocab' && state.vocabSubmode === 'cards') {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            state.cardFlipped = !state.cardFlipped;
+            document.getElementById('flashcard-inner').classList.toggle('is-flipped', state.cardFlipped);
+          } else if (e.key === 'ArrowRight') {
+            document.getElementById('btn-next-card').click();
+          } else if (e.key === 'ArrowLeft') {
+            document.getElementById('btn-prev-card').click();
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
